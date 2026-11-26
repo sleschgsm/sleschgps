@@ -70,6 +70,9 @@ input.mono{font-family:var(--f-mono);font-weight:500}
 textarea{min-height:64px;resize:vertical}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
 .snrow{display:flex;gap:8px;min-width:0}
+.snmore{display:grid;gap:8px}
+.snmore .snrow .x{flex:none;width:40px;height:auto;border-radius:8px}
+.snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
 .scanbtn svg{width:20px;height:20px}
@@ -306,6 +309,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label>Data naprawy<input id="f-data" type="date" required></label>
       <label>Urządzenie<input id="f-urz" placeholder="np. TomTom GO 6250"></label>
       <label>Numer seryjny<span class="snrow"><input id="f-sn" class="mono" required placeholder="np. QE2193G01234"><button class="btn scanbtn" id="scan" type="button" hidden aria-label="Skanuj kod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg>Skanuj</button></span><span class="msg" id="scan-msg"></span></label>
+      <div class="full snmore"><div class="snmore" id="f-sn-extra"></div><button type="button" class="snadd" id="f-sn-add">+ Dodaj kolejny numer seryjny</button></div>
       <input id="scan-photo" type="file" accept="image/*" hidden>
       <div class="full" style="display:grid;gap:6px"><span class="eyebrow">Klient zostawił</span><div class="toggles" id="f-acc"></div></div>
       <label class="full">Usterka zgłoszona przez klienta<textarea id="f-usterka" placeholder="np. nie ładuje się, pęknięty ekran, nie łapie GPS"></textarea></label>
@@ -1831,7 +1835,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const $ = id => document.getElementById(id);
   const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const FIELDS = [["kod","Kod gwarancji"],["klient","Klient"],["telefon","Telefon"],["urzadzenie","Urządzenie"],["nrSeryjny","Nr seryjny"],["dataNaprawy","Data naprawy"],["gwarancjaMies","Gwarancja (mies.)"],["gwarancjaDo","Gwarancja do"],["kwota","Kwota (zł)"],["opis","Zakres naprawy"],["utworzono","Utworzono"],
-    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"]];
+    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"]];
   const STATUSES = [["przyjete","Przyjęte"],["naprawa","W naprawie"],["czesci","Czeka na części"],["gotowe","Gotowe"],["wydane","Wydane"],["wyslane","Wysłane"]];
   const ACCESSORIES = ["Urządzenie","Uchwyt","Kabel","Ładowarka","Karta pamięci","Etui","Pudełko"];
   const PAY = { gotowka: "Gotówka", blik: "BLIK", przelew: "Przelew", karta: "Karta" };
@@ -1847,6 +1851,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   ];
   let store = null, records = [], current = null, editing = null;
   const stOf = r => r.status || "wydane";
+  const snList = r => [r.nrSeryjny, ...(Array.isArray(r.nrSeryjneDod) ? r.nrSeryjneDod : [])].filter(Boolean);
+  const snAll = r => snList(r).join(", ");
   const noKw = r => r.kwota == null || r.kwota === "";
   const zlK = r => noKw(r) ? "do wyceny" : zl(r.kwota);
   const stLabel = k => (STATUSES.find(s => s[0] === k) || STATUSES[4])[1];
@@ -1872,7 +1878,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       "SleschGPS - KARTA GWARANCYJNA",
       "Kod: " + r.kod,
       r.urzadzenie ? "Urządzenie: " + r.urzadzenie : null,
-      "Nr seryjny: " + r.nrSeryjny,
+      (snList(r).length > 1 ? "Nr seryjne: " : "Nr seryjny: ") + snAll(r),
       "Data naprawy: " + fmtDate(r.dataNaprawy),
       "Gwarancja do: " + fmtDate(warrantyEnd(r)),
       "Kwota: " + zlK(r),
@@ -1971,9 +1977,31 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const getAcc = () => [...$("f-acc").querySelectorAll('.tg[aria-pressed="true"]')].map(b => b.dataset.acc);
   const setAcc = list => $("f-acc").querySelectorAll(".tg").forEach(b => b.setAttribute("aria-pressed", (list || []).includes(b.dataset.acc)));
   let pendingOrder = null;
+  // extra serial numbers (several devices in one order)
+  const SN_MAX = 5;
+  function addSnRow(val){
+    const box = $("f-sn-extra"); if (box.children.length >= SN_MAX) return null;
+    const n = box.children.length + 2;
+    const row = document.createElement("div"); row.className = "snrow";
+    row.innerHTML = `<input class="mono sn-x" placeholder="${n}. numer seryjny" aria-label="${n}. numer seryjny" autocomplete="off"><button class="btn scanbtn sn-x-scan" type="button" aria-label="Skanuj kod"${$("scan").hidden ? " hidden" : ""}>Skanuj</button><button class="x sn-x-del" type="button" aria-label="Usuń ten numer">×</button>`;
+    row.querySelector(".sn-x").value = val || "";
+    box.appendChild(row); renumberSn();
+    $("f-sn-add").hidden = box.children.length >= SN_MAX;
+    return row.querySelector(".sn-x");
+  }
+  function renumberSn(){ [...$("f-sn-extra").querySelectorAll(".sn-x")].forEach((i, k) => { i.placeholder = `${k + 2}. numer seryjny`; i.setAttribute("aria-label", `${k + 2}. numer seryjny`); }); }
+  const snExtraValues = () => [...$("f-sn-extra").querySelectorAll(".sn-x")].map(i => i.value.trim().toUpperCase()).filter(Boolean);
+  function setSnExtra(list){ $("f-sn-extra").innerHTML = ""; (list || []).forEach(v => addSnRow(v)); $("f-sn-add").hidden = (list || []).length >= SN_MAX; }
+  $("f-sn-add").onclick = () => { const i = addSnRow(""); if (i) i.focus(); };
+  $("f-sn-extra").addEventListener("click", e => {
+    const del = e.target.closest(".sn-x-del");
+    if (del) { del.closest(".snrow").remove(); renumberSn(); $("f-sn-add").hidden = false; return; }
+    const sc = e.target.closest(".sn-x-scan");
+    if (sc) { const inp = sc.closest(".snrow").querySelector(".sn-x"); startScan(raw => { inp.value = parseSerial(raw); $("scan-msg").textContent = "Zeskanowano: " + inp.value; try { navigator.vibrate?.(80); } catch {} }, $("scan-msg")); }
+  });
   function resetForm(){
     $("form").reset(); $("f-data").value = todayISO(); $("f-gw").value = "3";
-    setAcc(["Urządzenie"]); $("f-tel-hint").hidden = true;
+    setAcc(["Urządzenie"]); $("f-tel-hint").hidden = true; setSnExtra([]);
     editing = null; $("form-title").textContent = "Nowa naprawa";
     $("save").textContent = "Zapisz przyjęcie"; $("cancel-edit").hidden = true;
     pendingOrder = null; $("f-order").hidden = true;
@@ -2021,7 +2049,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       ...(editing || {}),
       klient: $("f-klient").value.trim(), telefon: $("f-tel").value.trim(),
       dataNaprawy: $("f-data").value, urzadzenie: $("f-urz").value.trim(),
-      nrSeryjny: $("f-sn").value.trim().toUpperCase(), kwota: kw,
+      nrSeryjny: $("f-sn").value.trim().toUpperCase(), nrSeryjneDod: snExtraValues(), kwota: kw,
       gwarancjaMies: Number($("f-gw").value), opis: $("f-opis").value.trim(),
       akcesoria: getAcc(), usterka: $("f-usterka").value.trim(),
       platnosc: $("f-plat").value, dokument: $("f-dok").value
@@ -2078,7 +2106,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (filterSt !== "all" && !records.some(r => stOf(r) === filterSt)) filterSt = "all";
     renderFilters(); renderSummary();
     const q = $("q").value.trim().toLowerCase().replace(/\s/g,"");
-    const items = records.filter(r => (filterSt === "all" || stOf(r) === filterSt) && (!q || [r.klient, r.telefon, r.nrSeryjny, r.kod, r.urzadzenie, r.nrPrzesylki, r.zgloszenie].some(v => String(v||"").toLowerCase().replace(/\s/g,"").includes(q))));
+    const items = records.filter(r => (filterSt === "all" || stOf(r) === filterSt) && (!q || [r.klient, r.telefon, snAll(r), r.kod, r.urzadzenie, r.nrPrzesylki, r.zgloszenie].some(v => String(v||"").toLowerCase().replace(/\s/g,"").includes(q))));
     $("count").textContent = records.length ? `${records.length} ${plural(records.length)}` : "";
     const list = $("list");
     if (!records.length) {
@@ -2089,7 +2117,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     list.innerHTML = items.map(r => `
       <button class="row" data-kod="${esc(r.kod)}">
         <span class="who">${esc(r.klient)}</span><span class="amt${noKw(r) ? " tbd" : ""}">${zlK(r)}</span>
-        <span class="meta">${fmtDate(r.dataNaprawy)} · ${esc(r.urzadzenie || "urządzenie")} · <span class="mono">${esc(r.nrSeryjny)}</span><br><span class="mono">${esc(r.kod)}</span></span>
+        <span class="meta">${fmtDate(r.dataNaprawy)} · ${esc(r.urzadzenie || "urządzenie")} · <span class="mono">${esc(snAll(r))}</span><br><span class="mono">${esc(r.kod)}</span></span>
         <span class="st st-${stOf(r)}">${stLabel(stOf(r))}</span>
         ${stOf(r) === "wyslane" && r.odbior && r.odbior.stan === "delivered" ? `<span class="pkline">✓ Odebrane</span>` : stOf(r) === "wyslane" && r.odbior && r.odbior.stan === "ready" ? `<span class="pkline ready">W paczkomacie</span>` : ""}
       </button>`).join("");
@@ -2106,7 +2134,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const csvVal = (r, k) => k === "gwarancjaDo" ? warrantyEnd(r) : k === "kwota" ? (noKw(r) ? "" : String(r.kwota).replace(".", ","))
     : k === "status" ? stLabel(stOf(r)) : k === "akcesoria" ? (r.akcesoria || []).join(", ")
     : k === "platnosc" ? (PAY[r.platnosc] || "") : k === "dokument" ? (DOCS[r.dokument] || "")
-    : k === "przewoznik" ? ((carrier(r.przewoznik) || [])[1] || "") : k === "odbior" ? (r.odbior ? JSON.stringify(r.odbior) : "") : k === "wiadomosci" ? (r.wiadomosci && Object.keys(r.wiadomosci).length ? JSON.stringify(r.wiadomosci) : "") : r[k];
+    : k === "przewoznik" ? ((carrier(r.przewoznik) || [])[1] || "") : k === "odbior" ? (r.odbior ? JSON.stringify(r.odbior) : "") : k === "nrSeryjneDod" ? (r.nrSeryjneDod || []).join(", ") : k === "wiadomosci" ? (r.wiadomosci && Object.keys(r.wiadomosci).length ? JSON.stringify(r.wiadomosci) : "") : r[k];
   const buildCSV = recs => "﻿" + [FIELDS.map(f => f[1]).join(";")].concat(recs.map(r => FIELDS.map(([k]) => csvCell(csvVal(r, k))).join(";"))).join("\r\n");
   $("export").onclick = async () => {
     const bm = $("backup-msg");
@@ -2146,7 +2174,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       const car = CARRIERS.find(c => c[1] === g("przewoznik") || c[0] === g("przewoznik"));
       let odb = null; try { odb = g("odbior") ? JSON.parse(g("odbior")) : null; } catch {}
       out.push({ kod: g("kod"), klient: g("klient"), telefon: g("telefon"), urzadzenie: g("urzadzenie"),
-        nrSeryjny: g("nrSeryjny").toUpperCase(), dataNaprawy: toISO(g("dataNaprawy")) || todayISO(),
+        nrSeryjny: g("nrSeryjny").toUpperCase(), ...(g("nrSeryjneDod") ? { nrSeryjneDod: g("nrSeryjneDod").split(/\s*,\s*/).filter(Boolean).map(x => x.toUpperCase()) } : {}), dataNaprawy: toISO(g("dataNaprawy")) || todayISO(),
         gwarancjaMies: Number(g("gwarancjaMies")) || 3, kwota: g("kwota") === "" ? null : (parseKwota(g("kwota")) || 0),
         opis: g("opis"), utworzono: g("utworzono") || new Date().toISOString(),
         status: st ? st[0] : "wydane", akcesoria: g("akcesoria") ? g("akcesoria").split(/\s*,\s*/).filter(Boolean) : [],
@@ -2179,7 +2207,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     ["imie", "imię", r => (r.klient || "").trim().split(/\s+/)[0] || ""],
     ["klient", "imię i nazwisko", r => r.klient || ""],
     ["urzadzenie", "urządzenie", r => r.urzadzenie || "nawigacja"],
-    ["nr_seryjny", "nr seryjny", r => r.nrSeryjny || ""],
+    ["nr_seryjny", "nr seryjny", r => snAll(r)],
     ["akcesoria", "co zostawił", r => accText(r).toLowerCase()],
     ["usterka", "usterka", r => r.usterka || "—"],
     ["kwota", "kwota", r => noKw(r) ? "do ustalenia" : zl(r.kwota)],
@@ -2618,7 +2646,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("c-trk-scan").hidden = !detector; $("c-trk-photo").hidden = !detector;
     $("c-dl").innerHTML = `
       <dt>Urządzenie</dt><dd>${esc(r.urzadzenie || "—")}</dd>
-      <dt>Nr seryjny</dt><dd class="mono">${esc(r.nrSeryjny)}</dd>
+      <dt>${snList(r).length > 1 ? "Nr seryjne" : "Nr seryjny"}</dt><dd class="mono">${snList(r).map(esc).join("<br>")}</dd>
       <dt>Zostawił</dt><dd>${esc(accText(r))}</dd>
       <dt>Usterka</dt><dd>${esc(r.usterka || "—")}</dd>
       <dt>Przyjęto</dt><dd class="mono">${r.utworzono ? stampShort(r.utworzono) : "—"}</dd>
@@ -2713,7 +2741,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   function startEdit(r){
     editing = r;
     $("f-klient").value = r.klient; $("f-tel").value = r.telefon; $("f-data").value = r.dataNaprawy;
-    $("f-urz").value = r.urzadzenie || ""; $("f-sn").value = r.nrSeryjny;
+    $("f-urz").value = r.urzadzenie || ""; $("f-sn").value = r.nrSeryjny; setSnExtra(r.nrSeryjneDod || []);
     $("f-kwota").value = r.kwota == null ? "" : String(r.kwota).replace(".", ","); $("f-gw").value = String(r.gwarancjaMies); $("f-opis").value = r.opis || "";
     setAcc(r.akcesoria || []); $("f-usterka").value = r.usterka || ""; $("f-plat").value = r.platnosc || ""; $("f-dok").value = r.dokument || "";
     $("form-title").textContent = "Edycja naprawy " + r.kod; $("save").textContent = "Zapisz zmiany"; $("cancel-edit").hidden = false;
@@ -2821,7 +2849,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     x.fillText("Kod gwarancji — zeskanuj, aby sprawdzić dane naprawy", W/2, 972); x.textAlign = "left";
     const end = warrantyEnd(r);
     const rows = [
-      ["Klient", r.klient], ["Urządzenie", r.urzadzenie || "—"], ["Nr seryjny", r.nrSeryjny],
+      ["Klient", r.klient], ["Urządzenie", r.urzadzenie || "—"], [snList(r).length > 1 ? "Nr seryjne" : "Nr seryjny", snAll(r)],
       ["Data naprawy", fmtDate(r.dataNaprawy)], ["Gwarancja", `${r.gwarancjaMies} mies. — do ${fmtDate(end)}`], ["Kwota", zlK(r)]
     ];
     let y = 1062;
@@ -2870,7 +2898,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     x.fillStyle = "#5a6878"; x.font = "400 28px 'IBM Plex Sans', sans-serif"; x.fillText("Numer zlecenia — podaj go przy odbiorze", M, 418);
     drawQR(x, makeQR("SleschGPS - PRZYJĘCIE\nKod: " + r.kod), W - M - 230, 250, 230);
     const rows = [
-      ["Klient", r.klient, 1], ["Telefon", r.telefon, 1], ["Urządzenie", r.urzadzenie || "—", 1], ["Nr seryjny", r.nrSeryjny, 1],
+      ["Klient", r.klient, 1], ["Telefon", r.telefon, 1], ["Urządzenie", r.urzadzenie || "—", 1], [snList(r).length > 1 ? "Nr seryjne" : "Nr seryjny", snAll(r), 2],
       ["Data przyjęcia", r.utworzono ? stampShort(r.utworzono).replace(/^(\d\d\.\d\d)/, "$1." + new Date(r.utworzono).getFullYear()) : fmtDate(todayISO()), 1],
       ["Pozostawione", accText(r), 2], ["Usterka", r.usterka || "—", 3]
     ];
@@ -3048,6 +3076,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       const formats = WANT.filter(f => supported.includes(f));
       detector = new BarcodeDetector({ formats: formats.length ? formats : supported });
       $("scan").hidden = false; $("q-scan").hidden = false; $("o-scan").hidden = false;
+      document.querySelectorAll(".sn-x-scan").forEach(b => b.hidden = false);
       if (current) openCard(current);
     } catch {}
   }
@@ -3187,10 +3216,14 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   document.addEventListener("visibilitychange", () => { if (document.hidden && scanning) stopScan(); });
 
   // serial number
-  function useSerial(raw){
+  function parseSerial(raw){
     let v = String(raw || "").trim();
     const m = v.match(/(?:^|[\s;,|])(?:S\/?N|SN|SERIAL(?:\s*NO)?|NR\s*SER\w*)\s*[:=#]?\s*([A-Z0-9-]{5,})/i);
     if (m) v = m[1]; else if (v.includes("\n")) v = (v.split(/\r?\n/).find(l => l.trim()) || v).trim();
+    return v.toUpperCase();
+  }
+  function useSerial(raw){
+    const v = parseSerial(raw);
     $("f-sn").value = v.toUpperCase();
     $("scan-msg").textContent = "Zeskanowano: " + v.toUpperCase();
     try { navigator.vibrate?.(80); } catch {}
