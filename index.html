@@ -72,6 +72,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .snrow{display:flex;gap:8px;min-width:0}
 .snmore{display:grid;gap:8px}
 .snmore .snrow .x{flex:none;width:40px;height:auto;border-radius:8px}
+.row .note{display:block;margin-top:2px;font-style:italic;color:var(--fg);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#c-note{min-height:90px}
 .snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
@@ -316,6 +318,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label class="money">Kwota naprawy (można później)<input id="f-kwota" type="text" inputmode="decimal" placeholder="do wyceny"><span>zł</span></label>
       <label>Okres gwarancji<select id="f-gw"><option value="1">1 miesiąc</option><option value="3" selected>3 miesiące</option><option value="6">6 miesięcy</option><option value="12">12 miesięcy</option><option value="24">24 miesiące</option></select></label>
       <label class="full">Zakres naprawy (opcjonalnie)<textarea id="f-opis" placeholder="np. wymiana baterii, aktualizacja map"></textarea></label>
+      <label class="full">Notatki dla siebie (opcjonalnie)<textarea id="f-notatki" placeholder="np. klient prosi o telefon po 16, rysa na obudowie, zamówiona bateria"></textarea><span class="fieldhint">Widzisz je tylko Ty — nie trafiają na kartę gwarancyjną ani do wiadomości.</span></label>
       <label>Płatność<select id="f-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="blik">BLIK</option><option value="przelew">Przelew</option><option value="karta">Karta</option></select></label>
       <label>Dokument<select id="f-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option></select></label>
     </div>
@@ -533,6 +536,11 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
         <label>Płatność<select id="c-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="blik">BLIK</option><option value="przelew">Przelew</option><option value="karta">Karta</option></select></label>
         <label>Dokument<select id="c-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option></select></label>
       </div>
+    </div>
+    <div class="sec">
+      <h3>Notatki</h3>
+      <textarea id="c-note" placeholder="Zapisz coś dla siebie: ustalenia z klientem, co zamówione, co sprawdzić…" aria-label="Notatki do naprawy"></textarea>
+      <div class="actions"><button class="btn small primary" id="c-note-save" type="button">Zapisz notatkę</button><span class="msg" id="c-note-msg"></span></div>
     </div>
     <div class="sec">
       <h3>Zdjęcia urządzenia</h3>
@@ -1835,7 +1843,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const $ = id => document.getElementById(id);
   const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const FIELDS = [["kod","Kod gwarancji"],["klient","Klient"],["telefon","Telefon"],["urzadzenie","Urządzenie"],["nrSeryjny","Nr seryjny"],["dataNaprawy","Data naprawy"],["gwarancjaMies","Gwarancja (mies.)"],["gwarancjaDo","Gwarancja do"],["kwota","Kwota (zł)"],["opis","Zakres naprawy"],["utworzono","Utworzono"],
-    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"]];
+    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"],["notatki","Notatki"]];
   const STATUSES = [["przyjete","Przyjęte"],["naprawa","W naprawie"],["czesci","Czeka na części"],["gotowe","Gotowe"],["wydane","Wydane"],["wyslane","Wysłane"]];
   const ACCESSORIES = ["Urządzenie","Uchwyt","Kabel","Ładowarka","Karta pamięci","Etui","Pudełko"];
   const PAY = { gotowka: "Gotówka", blik: "BLIK", przelew: "Przelew", karta: "Karta" };
@@ -2050,7 +2058,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       klient: $("f-klient").value.trim(), telefon: $("f-tel").value.trim(),
       dataNaprawy: $("f-data").value, urzadzenie: $("f-urz").value.trim(),
       nrSeryjny: $("f-sn").value.trim().toUpperCase(), nrSeryjneDod: snExtraValues(), kwota: kw,
-      gwarancjaMies: Number($("f-gw").value), opis: $("f-opis").value.trim(),
+      gwarancjaMies: Number($("f-gw").value), opis: $("f-opis").value.trim(), notatki: $("f-notatki").value.trim(),
       akcesoria: getAcc(), usterka: $("f-usterka").value.trim(),
       platnosc: $("f-plat").value, dokument: $("f-dok").value
     };
@@ -2106,7 +2114,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (filterSt !== "all" && !records.some(r => stOf(r) === filterSt)) filterSt = "all";
     renderFilters(); renderSummary();
     const q = $("q").value.trim().toLowerCase().replace(/\s/g,"");
-    const items = records.filter(r => (filterSt === "all" || stOf(r) === filterSt) && (!q || [r.klient, r.telefon, snAll(r), r.kod, r.urzadzenie, r.nrPrzesylki, r.zgloszenie].some(v => String(v||"").toLowerCase().replace(/\s/g,"").includes(q))));
+    const items = records.filter(r => (filterSt === "all" || stOf(r) === filterSt) && (!q || [r.klient, r.telefon, snAll(r), r.kod, r.urzadzenie, r.nrPrzesylki, r.zgloszenie, r.notatki].some(v => String(v||"").toLowerCase().replace(/\s/g,"").includes(q))));
     $("count").textContent = records.length ? `${records.length} ${plural(records.length)}` : "";
     const list = $("list");
     if (!records.length) {
@@ -2117,7 +2125,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     list.innerHTML = items.map(r => `
       <button class="row" data-kod="${esc(r.kod)}">
         <span class="who">${esc(r.klient)}</span><span class="amt${noKw(r) ? " tbd" : ""}">${zlK(r)}</span>
-        <span class="meta">${fmtDate(r.dataNaprawy)} · ${esc(r.urzadzenie || "urządzenie")} · <span class="mono">${esc(snAll(r))}</span><br><span class="mono">${esc(r.kod)}</span></span>
+        <span class="meta">${fmtDate(r.dataNaprawy)} · ${esc(r.urzadzenie || "urządzenie")} · <span class="mono">${esc(snAll(r))}</span><br><span class="mono">${esc(r.kod)}</span>${r.notatki ? `<span class="note">Notatka: ${esc(r.notatki.replace(/\s+/g, " "))}</span>` : ""}</span>
         <span class="st st-${stOf(r)}">${stLabel(stOf(r))}</span>
         ${stOf(r) === "wyslane" && r.odbior && r.odbior.stan === "delivered" ? `<span class="pkline">✓ Odebrane</span>` : stOf(r) === "wyslane" && r.odbior && r.odbior.stan === "ready" ? `<span class="pkline ready">W paczkomacie</span>` : ""}
       </button>`).join("");
@@ -2178,7 +2186,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
         gwarancjaMies: Number(g("gwarancjaMies")) || 3, kwota: g("kwota") === "" ? null : (parseKwota(g("kwota")) || 0),
         opis: g("opis"), utworzono: g("utworzono") || new Date().toISOString(),
         status: st ? st[0] : "wydane", akcesoria: g("akcesoria") ? g("akcesoria").split(/\s*,\s*/).filter(Boolean) : [],
-        usterka: g("usterka"), platnosc: keyByLabel(PAY, g("platnosc")), dokument: keyByLabel(DOCS, g("dokument")),
+        usterka: g("usterka"), notatki: g("notatki"), platnosc: keyByLabel(PAY, g("platnosc")), dokument: keyByLabel(DOCS, g("dokument")),
         przewoznik: car ? car[0] : "", nrPrzesylki: g("nrPrzesylki"), wiadomosci: wiad, ...(g("zgloszenie") ? { zgloszenie: g("zgloszenie") } : {}), ...(odb ? { odbior: odb } : {}) });
     }
     return out;
@@ -2588,6 +2596,14 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   });
   $("f-order-x").onclick = () => { pendingOrder = null; $("f-order").hidden = true; resetForm(); show("orders"); };
 
+  // notes on the card (no code needed)
+  $("c-note").addEventListener("input", () => { $("c-note-msg").textContent = current && $("c-note").value.trim() !== (current.notatki || "") ? "Niezapisane zmiany" : ""; });
+  $("c-note-save").onclick = async () => {
+    if (!current) return;
+    const v = $("c-note").value.trim();
+    await updateCurrent({ notatki: v });
+    $("c-note").value = v; $("c-note-msg").textContent = v ? "Notatka zapisana." : "Notatka usunięta.";
+  };
   // amount editing on the card (no code needed)
   async function saveKw(){
     if (!current) return;
@@ -2660,7 +2676,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const canSave = !!(store && store.canSave);
     ["c-intake", "c-pdf", "c-card", "c-label", "c-label-png", "c-qrpng"].forEach(id => $(id).hidden = !canSave);
     $("c-label").textContent = `Naklejka z QR (PDF ${labelMM().w}×${labelMM().h} mm)`; $("c-label-png").textContent = `Naklejka z QR (PNG ${labelMM().w}×${labelMM().h} mm)`;
-    if (!same) { disarm(); setMsg(""); $("c-new").hidden = true; }
+    if (!same) { disarm(); setMsg(""); $("c-new").hidden = true; $("c-note").value = r.notatki || ""; $("c-note-msg").textContent = ""; }
     renderPhotos(r.kod);
     $("sheet").hidden = false;
     $("card").scrollTop = scroll;
@@ -2742,7 +2758,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     editing = r;
     $("f-klient").value = r.klient; $("f-tel").value = r.telefon; $("f-data").value = r.dataNaprawy;
     $("f-urz").value = r.urzadzenie || ""; $("f-sn").value = r.nrSeryjny; setSnExtra(r.nrSeryjneDod || []);
-    $("f-kwota").value = r.kwota == null ? "" : String(r.kwota).replace(".", ","); $("f-gw").value = String(r.gwarancjaMies); $("f-opis").value = r.opis || "";
+    $("f-kwota").value = r.kwota == null ? "" : String(r.kwota).replace(".", ","); $("f-gw").value = String(r.gwarancjaMies); $("f-opis").value = r.opis || ""; $("f-notatki").value = r.notatki || "";
     setAcc(r.akcesoria || []); $("f-usterka").value = r.usterka || ""; $("f-plat").value = r.platnosc || ""; $("f-dok").value = r.dokument || "";
     $("form-title").textContent = "Edycja naprawy " + r.kod; $("save").textContent = "Zapisz zmiany"; $("cancel-edit").hidden = false;
     $("form-msg").textContent = ""; closeCard(); show("new"); renderTelHint(); $("f-klient").focus();
