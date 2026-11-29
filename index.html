@@ -73,7 +73,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .snmore{display:grid;gap:8px}
 .snmore .snrow .x{flex:none;width:40px;height:auto;border-radius:8px}
 .row .note{display:block;margin-top:2px;font-style:italic;color:var(--fg);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#c-note{min-height:90px}
+#c-note{min-height:72px}
 .snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
@@ -508,6 +508,11 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <div id="c-wty"></div>
     </div>
     <div class="sec">
+      <h3>Notatki</h3>
+      <textarea id="c-note" rows="2" placeholder="Zapisz coś dla siebie: ustalenia z klientem, co zamówione, co sprawdzić…" aria-label="Notatki do naprawy"></textarea>
+      <div class="actions"><button class="btn small primary" id="c-note-save" type="button">Zapisz notatkę</button><span class="msg" id="c-note-msg"></span></div>
+    </div>
+    <div class="sec">
       <h3>Klient</h3>
       <div id="c-client"></div>
     </div>
@@ -536,11 +541,6 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
         <label>Płatność<select id="c-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="blik">BLIK</option><option value="przelew">Przelew</option><option value="karta">Karta</option></select></label>
         <label>Dokument<select id="c-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option></select></label>
       </div>
-    </div>
-    <div class="sec">
-      <h3>Notatki</h3>
-      <textarea id="c-note" placeholder="Zapisz coś dla siebie: ustalenia z klientem, co zamówione, co sprawdzić…" aria-label="Notatki do naprawy"></textarea>
-      <div class="actions"><button class="btn small primary" id="c-note-save" type="button">Zapisz notatkę</button><span class="msg" id="c-note-msg"></span></div>
     </div>
     <div class="sec">
       <h3>Zdjęcia urządzenia</h3>
@@ -2598,6 +2598,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
 
   // notes on the card (no code needed)
   $("c-note").addEventListener("input", () => { $("c-note-msg").textContent = current && $("c-note").value.trim() !== (current.notatki || "") ? "Niezapisane zmiany" : ""; });
+  $("c-note").addEventListener("blur", () => { if (current && $("c-note").value.trim() !== (current.notatki || "")) setTimeout(() => { if (current && $("c-note").value.trim() !== (current.notatki || "")) $("c-note-save").onclick(); }, 200); });
   $("c-note-save").onclick = async () => {
     if (!current) return;
     const v = $("c-note").value.trim();
@@ -2742,7 +2743,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   $("c-trk-scan").onclick = () => startScan(applyTracking, $("c-trk-msg"));
   $("c-trk-photo").onclick = () => pickImage(applyTracking, $("c-trk-msg"));
 
-  function closeCard(){ $("sheet").hidden = true; current = null; $("c-new").hidden = true; }
+  function closeCard(){
+    if (current && store && $("c-note").value.trim() !== (current.notatki || "")) store.put({ ...current, notatki: $("c-note").value.trim() }).catch(() => {});
+    $("sheet").hidden = true; current = null; $("c-new").hidden = true; }
   $("c-new-label").onclick = async () => {
     if (labelFmt === "png") { await $("c-label-png").onclick(); $("c-new-msg").textContent = "Naklejka zapisana jako obrazek. W aplikacji Phomemo utwórz etykietę " + labelSize.replace("x", "×") + " mm, wstaw obrazek i rozciągnij na całą etykietę."; }
     else { await $("c-label").onclick(); $("c-new-msg").textContent = "Naklejka zapisana jako PDF — otwórz ją i wydrukuj w rozmiarze 100%."; }
