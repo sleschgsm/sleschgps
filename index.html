@@ -3140,13 +3140,35 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     setTimeout(() => { stopScan(); scanCb && scanCb(value); }, 150);
   }
   // crop of the viewfinder area, at full camera resolution
-  function cropFrame(v){
+  // second QR reader (jsQR), loaded from the internet when the scanner starts; reads small, blurry and inverted QR codes
+  let jsqrP = null;
+  function loadJsQR(){
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    if (jsqrP) return jsqrP;
+    jsqrP = new Promise(res => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; sc.async = true;
+      sc.onload = () => res(typeof window.jsQR === "function" ? window.jsQR : null);
+      sc.onerror = () => { jsqrP = null; res(null); };
+      document.head.appendChild(sc);
+    });
+    return jsqrP;
+  }
+  function jsqrRead(c){
+    if (typeof window.jsQR !== "function" || !c || !c.width) return null;
+    try {
+      const g = c.getContext("2d", { willReadFrequently: true }), d = g.getImageData(0, 0, c.width, c.height);
+      const r = window.jsQR(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+      return r && r.data ? r.data : null;
+    } catch { return null; }
+  }
+  function cropFrame(v, size){
     const vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return null;
     const digital = hwZoom ? 1 : scanZoom;
-    const frac = Math.min(1, 0.7 / digital);
+    const frac = Math.min(1, (size || 0.7) / digital);
     const cw = Math.round(vw * frac), ch = Math.round(vh * Math.min(1, frac * 1.25));
     const sx = Math.round((vw - cw) / 2), sy = Math.round((vh - ch) / 2);
-    const up = Math.max(1, Math.min(2, 900 / Math.max(cw, ch)));
+    const up = Math.max(1, Math.min(2.5, (size && size < 0.6 ? 1000 : 900) / Math.max(cw, ch)));
     scanCanvas = scanCanvas || document.createElement("canvas");
     scanCanvas.width = Math.round(cw * up); scanCanvas.height = Math.round(ch * up);
     const g = scanCanvas.getContext("2d", { willReadFrequently: true });
@@ -3160,10 +3182,16 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (v.readyState >= 2) {
       scanTick++;
       try {
-        // alternate: zoomed crop of the frame (small or distant codes) and the whole frame
-        const src = scanTick % 3 === 0 ? v : (cropFrame(v) || v);
-        const r = await detector.detect(src);
-        if (r.length && scanning) { finishScan(r[0].rawValue); return; }
+        // rotate: whole frame, viewfinder crop, tight enlarged centre crop (tiny codes), second QR reader
+        const k = scanTick % 4;
+        if (k === 3) {
+          const t = jsqrRead(cropFrame(v, 0.5));
+          if (t && scanning) { finishScan(t); return; }
+        } else {
+          const src = k === 0 ? v : (cropFrame(v, k === 1 ? 0.7 : 0.4) || v);
+          const r = await detector.detect(src);
+          if (r.length && scanning) { finishScan(r[0].rawValue); return; }
+        }
       } catch {}
       if (scanStart && Date.now() - scanStart > 7000 && !$("scan-hint").classList.contains("warn")) {
         $("scan-hint").classList.add("warn");
@@ -3198,11 +3226,11 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   // take a full-resolution photo with the phone camera (best for tiny QR codes)
   $("scan-photo-btn").onclick = () => { const cb = scanCb, el = scanMsgEl; stopScan(); imgCb = cb; imgMsgEl = el; $("scan-shot").click(); };
   async function startScan(cb, msgEl){
-    scanCb = cb; scanMsgEl = msgEl; if (msgEl) msgEl.textContent = "";
+    scanCb = cb; scanMsgEl = msgEl; if (msgEl) msgEl.textContent = ""; loadJsQR();
     if (!detector) return;
     if (!navigator.mediaDevices?.getUserMedia) { pickImage(cb, msgEl); return; }
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } }, audio: false });
     } catch (e) {
       try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }); }
       catch (e2) {
@@ -3241,6 +3269,15 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       g.drawImage(bmp, t.sx, t.sy, t.sw, t.sh, 0, 0, c.width, c.height);
       try { r = await detector.detect(c); } catch { r = []; }
       if (r.length) return r;
+    }
+    if (await loadJsQR()) {
+      for (const t of tries) {
+        const k = Math.min(1, 1200 / Math.max(t.sw, t.sh));
+        c.width = Math.round(t.sw * k); c.height = Math.round(t.sh * k);
+        g.drawImage(bmp, t.sx, t.sy, t.sw, t.sh, 0, 0, c.width, c.height);
+        const txt = jsqrRead(c);
+        if (txt) return [{ rawValue: txt, format: "qr_code" }];
+      }
     }
     return [];
   }
