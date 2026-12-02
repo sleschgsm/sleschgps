@@ -74,6 +74,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .snmore .snrow .x{flex:none;width:40px;height:auto;border-radius:8px}
 .row .note{display:block;margin-top:2px;font-style:italic;color:var(--fg);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #c-note{min-height:72px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;box-shadow:0 4px 14px #0004;max-width:calc(100% - 32px);text-align:center}
 .snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
@@ -573,6 +574,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
   <img id="viewer-img" alt="Zdjęcie urządzenia">
   <div class="bar"><button class="btn" id="viewer-close" type="button">Zamknij</button><button class="btn danger" id="viewer-del" type="button">Usuń zdjęcie</button></div>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <input id="photo-in" type="file" accept="image/*" multiple hidden>
 <input id="gallery-in" type="file" accept="image/*" hidden>
 
@@ -1963,7 +1965,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
 
   // ---------- tabs ----------
   let view = "new";
+  let tabStack = [], tabBack = false;
   function show(tab){
+    if (tab !== view && !tabBack) { tabStack.push(view); if (tabStack.length > 12) tabStack.shift(); }
     view = tab;
     $("tab-new").setAttribute("aria-selected", tab === "new");
     $("tab-list").setAttribute("aria-selected", tab === "list");
@@ -2657,6 +2661,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     }).join("");
     if (!same) {
       $("c-carrier").value = r.przewoznik || ""; $("c-trk").value = r.nrPrzesylki || ""; $("c-trk-msg").textContent = "";
+      const dr = readDrafts()[r.kod];
+      if (dr && dr.nr !== (r.nrPrzesylki || "")) { $("c-trk").value = dr.nr; if (dr.car) $("c-carrier").value = dr.car; $("c-trk-msg").textContent = "Wpisany wcześniej numer nie był zapisany — sprawdź go i stuknij „Zapisz przesyłkę”."; }
     }
     const tu = trackUrl(r);
     $("c-trk-link").hidden = !tu; if (tu) $("c-trk-link").href = tu;
@@ -2737,13 +2743,29 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!car) { $("c-trk-msg").textContent = "Wybierz przewoźnika."; return; }
     const patch = { nrPrzesylki: nr, przewoznik: car };
     if (!["wydane", "wyslane"].includes(stOf(current))) patch.status = "wyslane";
+    dropTrkDraft(current.kod);
     $("c-trk-msg").textContent = "Zapisano przesyłkę" + (patch.status ? " i zmieniono status na „Wysłane”." : ".");
     updateCurrent(patch, "przesylka");
   };
   $("c-trk-scan").onclick = () => startScan(applyTracking, $("c-trk-msg"));
   $("c-trk-photo").onclick = () => pickImage(applyTracking, $("c-trk-msg"));
 
+  // unsaved tracking numbers survive closing the card or the app
+  const DKEY = "sleschgps-szkice-przesylek";
+  const readDrafts = () => { try { return JSON.parse(localStorage.getItem(DKEY) || "{}"); } catch { return {}; } };
+  const writeDrafts = d => { try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch {} };
+  function keepTrkDraft(){
+    if (!current || $("sheet").hidden) return;
+    const nr = $("c-trk").value.trim().toUpperCase().replace(/\s+/g, ""), car = $("c-carrier").value, d = readDrafts();
+    if (nr && (nr !== (current.nrPrzesylki || "") || car !== (current.przewoznik || ""))) d[current.kod] = { nr, car }; else delete d[current.kod];
+    writeDrafts(d);
+  }
+  const dropTrkDraft = kod => { const d = readDrafts(); if (d[kod]) { delete d[kod]; writeDrafts(d); } };
+  function saveNoteNow(){ if (current && store && $("c-note").value.trim() !== (current.notatki || "")) { current = { ...current, notatki: $("c-note").value.trim() }; store.put(current).catch(() => {}); } }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { keepTrkDraft(); saveNoteNow(); } });
+  window.addEventListener("pagehide", () => { keepTrkDraft(); saveNoteNow(); });
   function closeCard(){
+    keepTrkDraft();
     if (current && store && $("c-note").value.trim() !== (current.notatki || "")) store.put({ ...current, notatki: $("c-note").value.trim() }).catch(() => {});
     $("sheet").hidden = true; current = null; $("c-new").hidden = true; }
   $("c-new-label").onclick = async () => {
@@ -3260,6 +3282,29 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   }
   $("q-scan").onclick = () => startScan(lookupCode, $("q-msg"));
   initScanner();
+
+  // ---------- Android back button: close the top window instead of leaving the app ----------
+  let guardOn = false, exitArm = 0, toastT = null;
+  function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
+  function armGuard(){ if (guardOn) return; try { history.pushState({ sg: "guard" }, ""); guardOn = true; } catch {} }
+  ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, armGuard, { capture: true, passive: true }));
+  function goBack(){
+    if (!$("scanner").hidden) { stopScan(); return true; }
+    if (!$("viewer").hidden) { closeViewer(); return true; }
+    if (!$("lock").hidden) { closeLock(); return true; }
+    if (!$("guide").hidden) { $("guide").hidden = true; return true; }
+    if (!$("sheet").hidden) { closeCard(); return true; }
+    if (tabStack.length) { tabBack = true; try { show(tabStack.pop()); if (view === "list") renderList(); if (view === "orders") renderOrders(); } finally { tabBack = false; } return true; }
+    return false;
+  }
+  window.addEventListener("popstate", () => {
+    guardOn = false;
+    if (goBack()) { exitArm = 0; armGuard(); return; }
+    if (Date.now() - exitArm < 2500) { history.back(); return; }
+    exitArm = Date.now(); toast("Naciśnij „wstecz” jeszcze raz, aby zamknąć aplikację"); armGuard();
+  });
+  try { history.replaceState({ sg: "root" }, ""); } catch {}
+  armGuard();
 
   // ---------- start ----------
   renderList();
