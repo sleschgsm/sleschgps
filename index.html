@@ -75,6 +75,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .row .note{display:block;margin-top:2px;font-style:italic;color:var(--fg);opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #c-note{min-height:72px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:500;box-shadow:0 4px 14px #0004;max-width:calc(100% - 32px);text-align:center}
+.topinfo{display:grid;gap:8px;margin-top:10px;padding:12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+.topinfo .lbl{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.topinfo .muted{color:var(--muted)}
+.accs{display:flex;flex-wrap:wrap;gap:6px}
+.acc{font:600 13px var(--f-body);padding:4px 10px;border-radius:99px;background:var(--accent);color:var(--accent-fg)}
 .snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
@@ -510,13 +515,13 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <div id="c-wty"></div>
     </div>
     <div class="sec">
+      <h3>Klient i urządzenie</h3>
+      <div id="c-client"></div>
+    </div>
+    <div class="sec">
       <h3>Notatki</h3>
       <textarea id="c-note" rows="2" placeholder="Zapisz coś dla siebie: ustalenia z klientem, co zamówione, co sprawdzić…" aria-label="Notatki do naprawy"></textarea>
       <div class="actions"><button class="btn small primary" id="c-note-save" type="button">Zapisz notatkę</button><span class="msg" id="c-note-msg"></span></div>
-    </div>
-    <div class="sec">
-      <h3>Klient</h3>
-      <div id="c-client"></div>
     </div>
     <div class="sec">
       <h3>Wiadomości do klienta</h3>
@@ -2648,6 +2653,11 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("c-client").innerHTML = `<div style="font-weight:600;font-size:16px">${esc(r.klient)}</div>
       <div><span class="mono">${esc(r.telefon)}</span> <button class="copy" id="c-copy" type="button">Kopiuj numer</button></div>
       ${phoneIntl(r.telefon).length >= 9 ? `<div class="phoneacts"><a class="act call" href="tel:+${phoneIntl(r.telefon)}">${ICON_CALL}Zadzwoń</a><a class="act sms" href="sms:+${phoneIntl(r.telefon)}">${ICON_SMS}SMS</a><a class="act wa" href="https://wa.me/${phoneIntl(r.telefon)}" target="_blank" rel="noopener">${ICON_WA}WhatsApp</a></div>` : ""}
+      <div class="topinfo">
+        <div><span class="lbl">Urządzenie</span><b>${esc(r.urzadzenie || "—")}</b>${snAll(r) ? ` · <span class="mono">${esc(snAll(r))}</span>` : ""}</div>
+        <div><span class="lbl">Zostawił</span>${(r.akcesoria && r.akcesoria.length) ? `<span class="accs">${r.akcesoria.map(a => `<span class="acc">${esc(a)}</span>`).join("")}</span>` : `<span class="muted">nic nie zaznaczono</span>`}</div>
+        ${r.usterka ? `<div><span class="lbl">Usterka</span>${esc(r.usterka)}</div>` : ""}
+      </div>
       ${hist.length ? `<div class="fieldhint">Stały klient · ${hist.length} ${hist.length === 1 ? "inna naprawa" : few(hist.length) ? "inne naprawy" : "innych napraw"} · <button type="button" class="linkbtn" id="c-hist">Pokaż historię</button></div>` : ""}`;
     const w = r.wiadomosci || {};
     const hl = highlight === undefined ? null : highlight;
