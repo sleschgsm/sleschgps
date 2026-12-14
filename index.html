@@ -108,6 +108,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .sale .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .tag{font:600 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .tag.ksef{background:var(--info-bg);color:var(--info);border-color:var(--info-bg)}
+.tag.bank{background:var(--warn-bg);color:var(--signal);border-color:var(--warn-bg)}
 .tag.prv{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bg)}
 .sale .note{grid-column:1/-1;font-style:italic;font-size:13px;opacity:.85;overflow-wrap:anywhere}
 .ratetab{width:100%;border-collapse:collapse;font-size:14px}
@@ -453,6 +454,18 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     </div>
   </section>
   <section class="panel">
+    <h2>Asortyment do wyboru</h2>
+    <p class="hint">Najczęściej sprzedawane rzeczy. Przy „+ Dodaj sprzedaż” wybierzesz je z listy, a nazwa, cena i stawka wpiszą się same. Przy wpisywaniu nazwy program podpowiada też to, co sprzedawałeś wcześniej.</p>
+    <div class="plist" id="as-list"></div>
+    <form class="cadd" id="as-form" autocomplete="off">
+      <label>Nazwa<input id="as-name" placeholder="np. Uchwyt TomTom GO"></label>
+      <label class="money">Cena (opcjonalnie)<input id="as-price" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
+      <label>Stawka ryczałtu<select id="as-rate"></select></label>
+      <button class="btn primary" type="submit">Dodaj do listy</button>
+    </form>
+    <span class="msg" id="as-msg"></span>
+  </section>
+  <section class="panel">
     <h2>Rejestr sprzedaży – link dla księgowej</h2>
     <p class="hint">Księgowa otworzy link w przeglądarce i zobaczy wszystkie wpisy z rejestru sprzedaży (numery, daty, dane klientów, kwoty, stawki i notatki), wybierze miesiąc i wydrukuje zestawienie. Nie może niczego zmienić. Wpisy aktualizują się po każdej kopii na Dysk Google.</p>
     <div class="status" id="ks-status"><span class="dot"></span><span id="ks-status-t"></span></div>
@@ -686,8 +699,10 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="grid">
       <label>Data sprzedaży<input id="sl-data" type="date" required></label>
       <label>Stawka ryczałtu<select id="sl-stawka"></select></label>
-      <label class="full sl-man">Asortyment / usługa<input id="sl-opis" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"></label>
+      <label class="full sl-man" id="sl-pick-box" hidden>Wybierz z listy asortymentu<select id="sl-pick"></select></label>
+      <label class="full sl-man">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist></label>
       <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
+      <label>Płatność<select id="sl-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option></select></label>
       <label class="sl-man">Dokument<select id="sl-dok"><option value="prywatny">Klient prywatny</option><option value="ksef">Faktura KSeF</option></select></label>
       <label class="full sl-man">Imię i nazwisko klienta<input id="sl-klient"></label>
       <label class="sl-man">Telefon<input id="sl-tel" type="tel" inputmode="tel"></label>
@@ -1984,6 +1999,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const RATES = [17, 15, 14, 12.5, 12, 10, 8.5, 5.5, 3, 2];
   const RATE_REPAIR = 8.5, RATE_GOODS = 3;
   const rateTxt = v => String(v).replace(".", ",") + "%";
+  const payTxt = k => k === "przelew" ? "Wpłata na konto" : (PAY[k] || "");
   function ensureSale(r){
     if (SALE_DOCS.includes(r.dokument) && (r.status || "wydane") === "wyslane" && !r.sprzedaz) {
       const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -2464,15 +2480,15 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const list = records.filter(r => r.sprzedaz && !r.sprzedaz.usunieta && SALE_DOCS.includes(r.dokument)).map(r => ({
       id: "n:" + r.kod, zrodlo: "naprawa", kod: r.kod, data: r.sprzedaz.data, at: r.sprzedaz.at || "", klient: r.klient || "", telefon: r.telefon || "", email: r.email || "",
       opis: "Naprawa " + (r.urzadzenie || "nawigacji") + (snAll(r) ? " (nr ser. " + snAll(r) + ")" : ""), kwota: noKw(r) ? null : Number(r.kwota),
-      stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || ""
+      stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || "", platnosc: r.platnosc || ""
     })).concat(manualSales.map(m => ({ id: "r:" + m.id, zrodlo: "reczna", kod: "", data: m.data, at: m.at || "", klient: m.klient || "", telefon: m.telefon || "", email: m.email || "",
-      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "" })));
+      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "" })));
     list.sort((a, b) => (a.data || "").localeCompare(b.data || "") || (a.at || "").localeCompare(b.at || ""));
     const cnt = {};
     list.forEach(e => { const k = (e.data || "").slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; const [y, m] = k.split("-"); e.lp = cnt[k]; e.nr = `PL/${cnt[k]}/NV/${m}/${y}`; });
     return list;
   }
-  const saleOut = e => ({ nr: e.nr, lp: e.lp, data: e.data, klient: e.klient, telefon: e.telefon, email: e.email, opis: e.opis, dokument: DOCS[e.dokument] || e.dokument, stawka: e.stawka, kwota: e.kwota, notatka: e.notatka, zrodlo: e.zrodlo });
+  const saleOut = e => ({ nr: e.nr, lp: e.lp, data: e.data, klient: e.klient, telefon: e.telefon, email: e.email, opis: e.opis, dokument: DOCS[e.dokument] || e.dokument, stawka: e.stawka, kwota: e.kwota, notatka: e.notatka, zrodlo: e.zrodlo, platnosc: payTxt(e.platnosc) });
   const monthKey = () => `${slY}-${String(slM + 1).padStart(2, "0")}`;
   const monthEntries = () => saleEntries().filter(e => (e.data || "").startsWith(monthKey()));
   function rateSummary(list){
@@ -2489,7 +2505,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
         <span class="nr">${esc(e.nr)}</span><span class="amt${e.kwota == null ? " tbd" : ""}">${e.kwota == null ? "brak kwoty" : zl(e.kwota)}</span>
         <span class="who">${esc(e.klient || "—")}</span>
         <span class="meta">${fmtDate(e.data)}${e.telefon ? " · " + esc(e.telefon) : ""}${e.email ? " · " + esc(e.email) : ""}<br>${esc(e.opis || "—")}</span>
-        <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : `<span class="tag">sprzedaż</span>`}</span>
+        <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.platnosc ? `<span class="tag${e.platnosc === "przelew" ? " bank" : ""}">${esc(payTxt(e.platnosc))}</span>` : ""}${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : `<span class="tag">sprzedaż</span>`}</span>
         ${e.notatka ? `<span class="note">Notatka: ${esc(e.notatka)}</span>` : ""}
       </button>`).join("") : `<div class="empty"><strong>Brak wpisów w tym miesiącu</strong><span>Naprawa z dokumentem „Faktura KSeF” lub „Klient prywatny” pojawi się tu po kliknięciu statusu „Wysłane”. Sprzedaż towaru dodasz przyciskiem „+ Dodaj sprzedaż”.</span></div>`;
     $("sl-rates").innerHTML = sum.rows.length ? `<div class="tablewrap"><table class="ratetab"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td>${zl(r.przychod)}</td><td>${zl(r.podatek)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Razem</td><td>${zl(sum.przychod)}</td><td>${zl(sum.podatek)}</td></tr></tfoot></table></div>` : "";
@@ -2519,6 +2535,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("sl-dok").value = en && man ? en.dokument : "prywatny";
     $("sl-klient").value = en && man ? en.klient : ""; $("sl-tel").value = en && man ? en.telefon : ""; $("sl-email").value = en && man ? en.email : "";
     $("sl-note").value = en ? en.notatka : "";
+    $("sl-plat").value = en ? (en.platnosc || "") : "";
+    fillPick();
     $("sale-del").hidden = !en; $("sale-del").textContent = "Usuń z rejestru"; $("sale-del").classList.remove("armed");
     $("sale-msg").textContent = "";
     $("sale-sheet").hidden = false;
@@ -2535,12 +2553,12 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!data) { m.textContent = "Podaj datę sprzedaży."; return; }
     if (saleEdit && saleEdit.zrodlo === "naprawa") {
       const r = records.find(x => x.kod === saleEdit.kod); if (!r) return;
-      await store.put({ ...r, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note } });
+      await store.put({ ...r, platnosc: $("sl-plat").value, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note } });
     } else {
       const kw = parseKwota($("sl-kwota").value), opis = $("sl-opis").value.trim();
       if (!opis) { m.textContent = "Wpisz, co zostało sprzedane."; $("sl-opis").focus(); return; }
       if (isNaN(kw) || kw <= 0) { m.textContent = "Wpisz kwotę, np. 40 albo 39,99."; $("sl-kwota").focus(); return; }
-      const rec = { data, stawka, notatka: note, opis, kwota: kw, dokument: $("sl-dok").value, klient: $("sl-klient").value.trim(), telefon: $("sl-tel").value.trim(), email: $("sl-email").value.trim() };
+      const rec = { data, stawka, notatka: note, opis, kwota: kw, platnosc: $("sl-plat").value, dokument: $("sl-dok").value, klient: $("sl-klient").value.trim(), telefon: $("sl-tel").value.trim(), email: $("sl-email").value.trim() };
       if (saleEdit) { const i = manualSales.findIndex(x => "r:" + x.id === saleEdit.id); if (i >= 0) manualSales[i] = { ...manualSales[i], ...rec }; }
       else manualSales.push({ id: uid(), at: new Date().toISOString(), ...rec });
       await saveManual();
@@ -2567,19 +2585,54 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
     $("print-area").innerHTML = `<h1>Ewidencja sprzedaży – ${MONTHS[slM]} ${slY}</h1>
       <p class="sub">SleschGPS Beniamin Dziura · ul. Włosiankarska 15/37, 23-400 Biłgoraj · VAT: zwolniony · wydruk ${fmtDate(todayISO())}</p>
-      <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Asortyment / usługa</th><th>Dokument</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
-      <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
+      <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Asortyment / usługa</th><th>Dokument</th><th>Płatność</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
+      <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td>${esc(payTxt(e.platnosc))}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
       <table class="sum"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td class="n">${zl(r.przychod)}</td><td class="n">${zl(r.podatek)}</td></tr>`).join("")}<tr><td><b>Razem</b></td><td class="n"><b>${zl(sum.przychod)}</b></td><td class="n"><b>${zl(sum.podatek)}</b></td></tr></tbody></table>`;
     window.print();
   };
   $("sl-csv").onclick = async () => {
     const list = monthEntries();
     if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
-    const head = ["Lp.", "Nr ewidencyjny", "Data", "Klient", "Telefon", "E-mail", "Asortyment / usługa", "Dokument", "Stawka ryczałtu (%)", "Kwota (zł)", "Notatka"];
-    const rows = list.map(e => [e.lp, e.nr, fmtDate(e.data), e.klient, e.telefon, e.email, e.opis, DOCS[e.dokument] || "", String(e.stawka).replace(".", ","), e.kwota == null ? "" : String(e.kwota).replace(".", ","), e.notatka]);
+    const head = ["Lp.", "Nr ewidencyjny", "Data", "Klient", "Telefon", "E-mail", "Asortyment / usługa", "Dokument", "Płatność", "Stawka ryczałtu (%)", "Kwota (zł)", "Notatka"];
+    const rows = list.map(e => [e.lp, e.nr, fmtDate(e.data), e.klient, e.telefon, e.email, e.opis, DOCS[e.dokument] || "", payTxt(e.platnosc), String(e.stawka).replace(".", ","), e.kwota == null ? "" : String(e.kwota).replace(".", ","), e.notatka]);
     const blob = new Blob(["\uFEFF" + [head].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n")], { type: "text/csv" });
     try { await store.saveFile(`SleschGPS-sprzedaz-${monthKey()}.csv`, blob); $("sl-msg").textContent = "Zapisano plik do Excela."; } catch { $("sl-msg").textContent = "Nie udało się zapisać pliku."; }
   };
+
+  // assortment list (quick pick) + hints from earlier sales
+  let asort = [];
+  $("as-rate").innerHTML = RATES.map(v => `<option value="${v}"${v === RATE_GOODS ? " selected" : ""}>${rateTxt(v)}</option>`).join("");
+  async function saveAsort(){ try { await store.setSetting("asortyment", JSON.stringify(asort)); } catch { $("as-msg").textContent = "Nie udało się zapisać listy."; } }
+  function renderAsort(){
+    $("as-list").innerHTML = asort.length ? asort.map(a => `<div class="citem"><span class="nm">${esc(a.nazwa)}<small>ryczałt ${rateTxt(a.stawka)}</small></span><span class="pr">${a.cena != null ? zl(a.cena) : "—"}</span><button class="del" type="button" data-aid="${esc(a.id)}" aria-label="Usuń z listy">×</button></div>`).join("")
+      : `<div class="empty" style="padding:16px"><span>Lista jest pusta. Dodaj pierwszą pozycję poniżej.</span></div>`;
+  }
+  $("as-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const n = $("as-name").value.trim(), raw = $("as-price").value.trim(), p = raw === "" ? null : parseKwota(raw);
+    if (!n) { $("as-msg").textContent = "Wpisz nazwę."; return; }
+    if (p !== null && isNaN(p)) { $("as-msg").textContent = "Wpisz cenę, np. 40, albo zostaw puste."; return; }
+    asort.push({ id: uid(), nazwa: n, cena: p, stawka: Number($("as-rate").value) });
+    await saveAsort(); $("as-name").value = $("as-price").value = ""; $("as-rate").value = String(RATE_GOODS); $("as-msg").textContent = "Dodano do listy."; renderAsort();
+  });
+  $("as-list").addEventListener("click", async e => { const b = e.target.closest("[data-aid]"); if (!b) return; asort = asort.filter(a => a.id !== b.dataset.aid); await saveAsort(); renderAsort(); });
+  function fillPick(){
+    $("sl-pick-box").hidden = !asort.length || $("sl-opis").closest("label").hidden;
+    $("sl-pick").innerHTML = `<option value="">— rozwiń i wybierz —</option>` + asort.map(a => `<option value="${esc(a.id)}">${esc(a.nazwa)}${a.cena != null ? " — " + zl(a.cena) : ""}</option>`).join("");
+    const seen = new Set(), names = [];
+    asort.map(a => a.nazwa).concat(manualSales.slice().reverse().map(m => m.opis)).forEach(n => { const k = String(n || "").trim(); if (k && !seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); names.push(k); } });
+    $("sl-opis-list").innerHTML = names.slice(0, 40).map(n => `<option value="${esc(n)}"></option>`).join("");
+  }
+  const applyAsort = a => { if (!a) return; $("sl-opis").value = a.nazwa; if (a.cena != null) $("sl-kwota").value = String(a.cena).replace(".", ","); $("sl-stawka").value = String(a.stawka); };
+  $("sl-pick").addEventListener("change", () => { applyAsort(asort.find(a => a.id === $("sl-pick").value)); $("sl-pick").value = ""; });
+  // typed name matches the list or an earlier sale -> fill price and rate (only if empty)
+  $("sl-opis").addEventListener("change", () => {
+    const v = $("sl-opis").value.trim().toLowerCase(); if (!v) return;
+    const a = asort.find(x => x.nazwa.toLowerCase() === v);
+    const m = a ? null : manualSales.slice().reverse().find(x => String(x.opis || "").trim().toLowerCase() === v);
+    if (a) { if (a.cena != null && !$("sl-kwota").value) $("sl-kwota").value = String(a.cena).replace(".", ","); $("sl-stawka").value = String(a.stawka); }
+    else if (m) { if (!$("sl-kwota").value) $("sl-kwota").value = String(m.kwota).replace(".", ","); $("sl-stawka").value = String(m.stawka); }
+  });
 
   // link for the accountant
   function renderKs(){
@@ -3721,6 +3774,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     try { cennik = JSON.parse((await store.getSetting("cennik")) || "[]"); } catch { cennik = []; }
     try { manualSales = JSON.parse((await store.getSetting("sprzedaz")) || "[]"); } catch { manualSales = []; }
     try { ksToken = (await store.getSetting("ks")) || ""; } catch {}
+    try { asort = JSON.parse((await store.getSetting("asortyment")) || "[]"); } catch { asort = []; }
+    renderAsort();
     renderKs();
     for (const k of Object.keys(trkOpts)) { try { const v = await store.getSetting("trk-" + k); if (v === "0" || v === "1") trkOpts[k] = v === "1"; } catch {} }
     renderTrk();
