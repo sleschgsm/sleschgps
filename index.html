@@ -290,7 +290,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .kpi .v{font:600 22px var(--f-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .kpi .l{font-size:12px;color:var(--muted)}
 .paysplit{font-size:13px;color:var(--muted)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px}
 .filters .tg{white-space:nowrap;flex:none;padding:6px 11px;font-size:13px}
 .filters .tg[aria-pressed="true"]::before{content:none}
 .filters .n{font-family:var(--f-mono);opacity:.75}
@@ -2262,9 +2262,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   function plural(n){ return n === 1 ? "naprawa" : few(n) ? "naprawy" : "napraw"; }
   function pluralAcc(n){ return n === 1 ? "naprawę" : few(n) ? "naprawy" : "napraw"; }
   // register tabs: repairs in progress, finished repairs, everything
-  const GROUPS = [["open", "W naprawie", ["przyjete", "naprawa", "czesci"]], ["done", "Naprawione", ["gotowe", "wydane", "wyslane"]], ["all", "Wszystkie", null]];
+  const GROUPS = STATUSES.map(([k, l]) => [k, l, [k]]).concat([["all", "Wszystkie", null]]);
   const inGroup = (r, g) => { const G = GROUPS.find(x => x[0] === g); return !G || !G[2] || G[2].includes(stOf(r)); };
-  let filterSt = "open";
+  let filterSt = "przyjete";
   const MONTHS = ["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
   let sumY = new Date().getFullYear(), sumM = new Date().getMonth();
   function renderSummary(){
@@ -2289,7 +2289,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   }
   $("filters").addEventListener("click", e => { const b = e.target.closest(".tg"); if (!b) return; filterSt = b.dataset.f; renderList(); });
   function renderList(){
-    if (!GROUPS.some(g => g[0] === filterSt)) filterSt = "open";
+    if (!GROUPS.some(g => g[0] === filterSt)) filterSt = "przyjete";
     renderFilters(); renderSummary();
     const q = $("q").value.trim().toLowerCase().replace(/\s/g,"");
     const items = records.filter(r => (q || inGroup(r, filterSt)) && (!q || [r.klient, r.telefon, snAll(r), r.kod, r.urzadzenie, r.nrPrzesylki, r.zgloszenie, r.notatki].some(v => String(v||"").toLowerCase().replace(/\s/g,"").includes(q))));
@@ -2299,7 +2299,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       list.innerHTML = `<div class="empty"><strong>Rejestr jest pusty</strong><span>Tu pojawią się przyjęte naprawy ze statusem, kwotą i kodem. Dodaj pierwszą w zakładce „Nowa naprawa” albo wczytaj kopię z pliku.</span></div>`;
       return;
     }
-    if (!items.length) { list.innerHTML = `<div class="empty"><span>${q ? "Nic nie pasuje do wyszukiwania." : filterSt === "open" ? "Nie masz teraz żadnych napraw w toku." : "Brak naprawionych urządzeń."}</span></div>`; return; }
+    if (!items.length) { list.innerHTML = `<div class="empty"><span>${q ? "Nic nie pasuje do wyszukiwania." : "Brak napraw ze statusem „" + (GROUPS.find(g => g[0] === filterSt) || ["", ""])[1] + "”."}</span></div>`; return; }
     list.innerHTML = items.map(r => `
       <button class="row" data-kod="${esc(r.kod)}">
         <span class="who">${esc(r.klient)}</span><span class="amt${noKw(r) ? " tbd" : ""}">${zlK(r)}</span>
