@@ -415,11 +415,13 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
   <section id="sales" hidden style="display:grid;gap:12px">
     <div class="summary">
       <div class="mon"><button type="button" id="sl-prev" aria-label="Poprzedni miesiąc">‹</button><b id="sl-title"></b><button type="button" id="sl-next" aria-label="Następny miesiąc">›</button></div>
-      <div class="kpis"><div class="kpi"><div class="v" id="sl-n">0</div><div class="l">wpisów w miesiącu</div></div><div class="kpi"><div class="v" id="sl-zl">0,00 zł</div><div class="l">przychód w miesiącu</div></div></div>
+      <div class="kpis"><div class="kpi"><div class="v" id="sl-zl">0,00 zł</div><div class="l">przychód – całość</div></div><div class="kpi"><div class="v" id="sl-zl2">0,00 zł</div><div class="l">przychód bez faktur KSeF</div></div></div>
+      <div class="paysplit" id="sl-n"></div>
     </div>
     <div class="actions">
       <button class="btn primary" id="sl-add" type="button">+ Dodaj sprzedaż</button>
-      <button class="btn" id="sl-print" type="button">Drukuj zestawienie</button>
+      <button class="btn" id="sl-print" type="button">Drukuj zestawienie – całość</button>
+      <button class="btn" id="sl-print2" type="button">Drukuj zestawienie bez faktur KSeF</button>
       <button class="btn" id="sl-csv" type="button">Eksport do Excela</button>
     </div>
     <p class="hint">Naprawy trafiają tu same, gdy mają dokument <b>Faktura KSeF</b> albo <b>Klient prywatny</b> i klikniesz status <b>Wysłane</b> (stawka 8,5%). Sprzedaż towaru dopisujesz przyciskiem „Dodaj sprzedaż” (domyślnie 3%). Numeracja jest wspólna i od 1 w każdym miesiącu.</p>
@@ -702,7 +704,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label class="full sl-man" id="sl-pick-box" hidden>Wybierz z listy asortymentu<select id="sl-pick"></select></label>
       <label class="full sl-man">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist></label>
       <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
-      <label>Płatność<select id="sl-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option></select></label>
+      <label>Płatność<select id="sl-plat"><option value="" id="sl-plat-none">— nie wybrano —</option><option value="gotowka" id="sl-plat-cash">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option></select></label>
       <label class="sl-man">Dokument<select id="sl-dok"><option value="prywatny">Klient prywatny</option><option value="ksef">Faktura KSeF</option></select></label>
       <label class="full sl-man">Imię i nazwisko klienta<input id="sl-klient"></label>
       <label class="sl-man">Telefon<input id="sl-tel" type="tel" inputmode="tel"></label>
@@ -2499,7 +2501,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   function renderSales(){
     const list = monthEntries(), sum = rateSummary(list);
     $("sl-title").textContent = `${MONTHS[slM]} ${slY}`;
-    $("sl-n").textContent = list.length; $("sl-zl").textContent = zl(sum.przychod);
+    const noK = rateSummary(list.filter(e => e.dokument !== "ksef"));
+    $("sl-n").textContent = `${list.length} ${list.length === 1 ? "wpis" : few(list.length) ? "wpisy" : "wpisów"} w miesiącu, w tym ${list.filter(e => e.dokument === "ksef").length} z fakturą KSeF`;
+    $("sl-zl").textContent = zl(sum.przychod); $("sl-zl2").textContent = zl(noK.przychod);
     $("sl-list").innerHTML = list.length ? list.map(e => `
       <button class="sale" type="button" data-sid="${esc(e.id)}">
         <span class="nr">${esc(e.nr)}</span><span class="amt${e.kwota == null ? " tbd" : ""}">${e.kwota == null ? "brak kwoty" : zl(e.kwota)}</span>
@@ -2535,7 +2539,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("sl-dok").value = en && man ? en.dokument : "prywatny";
     $("sl-klient").value = en && man ? en.klient : ""; $("sl-tel").value = en && man ? en.telefon : ""; $("sl-email").value = en && man ? en.email : "";
     $("sl-note").value = en ? en.notatka : "";
-    $("sl-plat").value = en ? (en.platnosc || "") : "";
+    $("sl-plat-cash").hidden = $("sl-plat-none").hidden = man;
+    $("sl-plat-cash").disabled = $("sl-plat-none").disabled = man;
+    $("sl-plat").value = man ? (en && ["przelew", "blik", "karta"].includes(en.platnosc) ? en.platnosc : "przelew") : (en.platnosc || "");
     fillPick();
     $("sale-del").hidden = !en; $("sale-del").textContent = "Usuń z rejestru"; $("sale-del").classList.remove("armed");
     $("sale-msg").textContent = "";
@@ -2580,16 +2586,18 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   };
 
   // print and Excel export of the selected month
-  $("sl-print").onclick = () => {
-    const list = monthEntries(), sum = rateSummary(list);
-    if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
-    $("print-area").innerHTML = `<h1>Ewidencja sprzedaży – ${MONTHS[slM]} ${slY}</h1>
+  function printSales(noKsef){
+    const list = monthEntries().filter(e => !noKsef || e.dokument !== "ksef"), sum = rateSummary(list);
+    if (!list.length) { $("sl-msg").textContent = noKsef ? "Brak wpisów bez faktur KSeF w tym miesiącu." : "Brak wpisów w tym miesiącu."; return; }
+    $("print-area").innerHTML = `<h1>Ewidencja sprzedaży – ${MONTHS[slM]} ${slY}${noKsef ? " (bez faktur KSeF)" : " (całość)"}</h1>
       <p class="sub">SleschGPS Beniamin Dziura · ul. Włosiankarska 15/37, 23-400 Biłgoraj · VAT: zwolniony · wydruk ${fmtDate(todayISO())}</p>
       <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Asortyment / usługa</th><th>Dokument</th><th>Płatność</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
       <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td>${esc(payTxt(e.platnosc))}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
       <table class="sum"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td class="n">${zl(r.przychod)}</td><td class="n">${zl(r.podatek)}</td></tr>`).join("")}<tr><td><b>Razem</b></td><td class="n"><b>${zl(sum.przychod)}</b></td><td class="n"><b>${zl(sum.podatek)}</b></td></tr></tbody></table>`;
     window.print();
-  };
+  }
+  $("sl-print").onclick = () => printSales(false);
+  $("sl-print2").onclick = () => printSales(true);
   $("sl-csv").onclick = async () => {
     const list = monthEntries();
     if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
