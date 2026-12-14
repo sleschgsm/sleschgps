@@ -661,7 +661,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
         <label>Dokument<select id="c-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option><option value="ksef">Faktura KSeF</option><option value="prywatny">Klient prywatny</option></select></label>
       </div>
     </div>
-    <div class="sec">
+    <div class="sec" hidden>
       <h3>Zdjęcia urządzenia</h3>
       <div class="phgroup"><span class="lbl">Przy przyjęciu</span><div class="photos" id="ph-przyjecie"></div></div>
       <div class="phgroup"><span class="lbl">Po naprawie</span><div class="photos" id="ph-po"></div></div>
@@ -3118,7 +3118,6 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     ["c-intake", "c-pdf", "c-card", "c-label", "c-label-png", "c-qrpng"].forEach(id => $(id).hidden = !canSave);
     $("c-label").textContent = `Naklejka z QR (PDF ${labelMM().w}×${labelMM().h} mm)`; $("c-label-png").textContent = `Naklejka z QR (PNG ${labelMM().w}×${labelMM().h} mm)`;
     if (!same) { disarm(); setMsg(""); $("c-new").hidden = true; $("c-note").value = r.notatki || ""; $("c-note-msg").textContent = ""; }
-    renderPhotos(r.kod);
     $("sheet").hidden = false;
     $("card").scrollTop = scroll;
     if (hl && !same && !noScroll) setTimeout(() => { const el = $("c-msgs").querySelector(".pulse"); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
