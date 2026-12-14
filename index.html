@@ -55,7 +55,7 @@ h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.0
 .gear{flex:none;width:50px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:10px;cursor:pointer;display:grid;place-items:center}
 .gear svg{width:24px;height:24px}
 .gear[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
 .seg button{font:600 14px var(--f-body);border:0;background:transparent;color:var(--muted);padding:10px 4px;white-space:nowrap;border-radius:7px;cursor:pointer}
 .seg button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px #0002}
 
@@ -97,6 +97,41 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .retbox .big{font:600 18px var(--f-mono);letter-spacing:.04em}
 .chk{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-weight:500;font-size:14px;color:var(--fg)}
 .chk input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.seg button{white-space:normal;line-height:1.15}
+.sale{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.sale:hover{border-color:var(--accent)}
+.sale .nr{font:600 14px var(--f-mono);color:var(--signal);letter-spacing:.02em;min-width:0;overflow-wrap:anywhere}
+.sale .amt{font:600 15px var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.sale .amt.tbd{font:600 13px var(--f-body);color:var(--bad)}
+.sale .who{grid-column:1/-1;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.sale .meta{grid-column:1/-1;color:var(--muted);font-size:13px;min-width:0;overflow-wrap:anywhere}
+.sale .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:600 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tag.ksef{background:var(--info-bg);color:var(--info);border-color:var(--info-bg)}
+.tag.prv{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bg)}
+.sale .note{grid-column:1/-1;font-style:italic;font-size:13px;opacity:.85;overflow-wrap:anywhere}
+.ratetab{width:100%;border-collapse:collapse;font-size:14px}
+.ratetab th,.ratetab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.ratetab th:first-child,.ratetab td:first-child{text-align:left}
+.ratetab th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ratetab tfoot td{font-weight:700;border-bottom:0}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 4px}
+#print-area{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  html,body{background:#fff!important;color:#000!important}
+  :root{padding:0!important}
+  body > *:not(#print-area){display:none!important}
+  #print-area{display:block!important;font:10.5px/1.35 Arial,Helvetica,sans-serif;color:#000}
+  #print-area h1{font:bold 16px Arial,sans-serif;margin:0 0 2px}
+  #print-area .sub{font-size:11px;margin:0 0 10px;color:#333}
+  #print-area table{width:100%;border-collapse:collapse;margin-bottom:12px}
+  #print-area th,#print-area td{border:1px solid #888;padding:3px 5px;vertical-align:top;text-align:left}
+  #print-area th{background:#eee;font-size:9.5px}
+  #print-area td.n{text-align:right;white-space:nowrap}
+  #print-area tr{page-break-inside:avoid}
+  #print-area .sum{width:auto;min-width:320px}
+}
 .snadd{justify-self:start;font:600 14px var(--f-body);color:var(--accent);background:none;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer}
 .snrow input{flex:1;min-width:0}
 .scanbtn{flex:none;padding:8px 12px;font-size:14px;text-transform:none;letter-spacing:0;color:var(--accent);border-color:var(--accent)}
@@ -318,6 +353,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="seg" role="tablist">
       <button id="tab-new" role="tab" aria-selected="true">Nowa naprawa</button>
       <button id="tab-list" role="tab" aria-selected="false">Rejestr napraw</button>
+      <button id="tab-sales" role="tab" aria-selected="false">Rejestr sprzedaży</button>
     </div>
     <button class="navicon" id="tab-orders" type="button" aria-pressed="false" aria-label="Zgłoszenia ze strony" title="Zgłoszenia ze strony"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="badge" id="orders-badge" hidden></span></button>
     <button class="gear" id="tab-set" type="button" aria-pressed="false" aria-label="Ustawienia" title="Ustawienia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -345,7 +381,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label class="full">Zakres naprawy (opcjonalnie)<textarea id="f-opis" placeholder="np. wymiana baterii, aktualizacja map"></textarea></label>
       <label class="full">Notatki dla siebie (opcjonalnie)<textarea id="f-notatki" placeholder="np. klient prosi o telefon po 16, rysa na obudowie, zamówiona bateria"></textarea><span class="fieldhint">Widzisz je tylko Ty — nie trafiają na kartę gwarancyjną ani do wiadomości.</span></label>
       <label>Płatność<select id="f-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="blik">BLIK</option><option value="przelew">Przelew</option><option value="karta">Karta</option></select></label>
-      <label>Dokument<select id="f-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option></select></label>
+      <label>Dokument<select id="f-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option><option value="ksef">Faktura KSeF</option><option value="prywatny">Klient prywatny</option></select></label>
     </div>
     <div class="actions">
       <button class="btn primary" id="save" type="submit">Zapisz przyjęcie</button>
@@ -375,6 +411,21 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="msg" id="list-msg"></div>
     <div class="list" id="list"></div>
   </section>
+  <section id="sales" hidden style="display:grid;gap:12px">
+    <div class="summary">
+      <div class="mon"><button type="button" id="sl-prev" aria-label="Poprzedni miesiąc">‹</button><b id="sl-title"></b><button type="button" id="sl-next" aria-label="Następny miesiąc">›</button></div>
+      <div class="kpis"><div class="kpi"><div class="v" id="sl-n">0</div><div class="l">wpisów w miesiącu</div></div><div class="kpi"><div class="v" id="sl-zl">0,00 zł</div><div class="l">przychód w miesiącu</div></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="sl-add" type="button">+ Dodaj sprzedaż</button>
+      <button class="btn" id="sl-print" type="button">Drukuj zestawienie</button>
+      <button class="btn" id="sl-csv" type="button">Eksport do Excela</button>
+    </div>
+    <p class="hint">Naprawy trafiają tu same, gdy mają dokument <b>Faktura KSeF</b> albo <b>Klient prywatny</b> i klikniesz status <b>Wysłane</b> (stawka 8,5%). Sprzedaż towaru dopisujesz przyciskiem „Dodaj sprzedaż” (domyślnie 3%). Numeracja jest wspólna i od 1 w każdym miesiącu.</p>
+    <span class="msg" id="sl-msg"></span>
+    <div class="list" id="sl-list"></div>
+    <div id="sl-rates"></div>
+  </section>
   <section class="panel" id="orders" hidden>
     <div class="ohead"><h2>Zgłoszenia ze strony</h2><button class="btn small" id="o-refresh" type="button">Odśwież</button></div>
     <p class="hint">Tu trafiają zgłoszenia z formularza „Zleć naprawę” na Twojej stronie. Każde zgłoszenie ma numer (np. <b>Z-1027</b>), który klient pisze na paczce. Gdy przyjdzie paczka, wpisz numer albo zeskanuj kartkę z paczki i stuknij <b>Przyjmij do rejestru</b>: dane klienta wpiszą się same, a Ty uzupełnisz numer seryjny i to, co było w paczce. Kwotę możesz wpisać później.</p>
@@ -400,6 +451,20 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <button class="btn" id="s-reset" type="button">Przywróć domyślną</button>
       <span class="msg" id="s-msg"></span>
     </div>
+  </section>
+  <section class="panel">
+    <h2>Rejestr sprzedaży – link dla księgowej</h2>
+    <p class="hint">Księgowa otworzy link w przeglądarce i zobaczy wszystkie wpisy z rejestru sprzedaży (numery, daty, dane klientów, kwoty, stawki i notatki), wybierze miesiąc i wydrukuje zestawienie. Nie może niczego zmienić. Wpisy aktualizują się po każdej kopii na Dysk Google.</p>
+    <div class="status" id="ks-status"><span class="dot"></span><span id="ks-status-t"></span></div>
+    <div class="trackrow" id="ks-box" hidden><span class="lbl">Link dla księgowej</span><span class="url" id="ks-url"></span></div>
+    <div class="actions">
+      <button class="btn primary" id="ks-make" type="button">Utwórz link</button>
+      <button class="btn primary" id="ks-copy" type="button" hidden>Kopiuj link</button>
+      <a class="btn" id="ks-open" href="#" target="_blank" rel="noopener" hidden>Podgląd</a>
+      <button class="btn" id="ks-new" type="button" hidden>Nowy link</button>
+      <button class="btn danger" id="ks-off" type="button" hidden>Wyłącz link</button>
+    </div>
+    <span class="msg" id="ks-msg"></span>
   </section>
   <section class="panel">
     <h2>Śledzenie naprawy przez klienta</h2>
@@ -577,7 +642,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <dl id="c-dl"></dl>
       <div class="paysel">
         <label>Płatność<select id="c-plat"><option value="">— nie wybrano —</option><option value="gotowka">Gotówka</option><option value="blik">BLIK</option><option value="przelew">Przelew</option><option value="karta">Karta</option></select></label>
-        <label>Dokument<select id="c-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option></select></label>
+        <label>Dokument<select id="c-dok"><option value="">— nie wybrano —</option><option value="paragon">Paragon</option><option value="faktura">Faktura</option><option value="brak">Bez dokumentu</option><option value="ksef">Faktura KSeF</option><option value="prywatny">Klient prywatny</option></select></label>
       </div>
     </div>
     <div class="sec">
@@ -611,6 +676,33 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
   <img id="viewer-img" alt="Zdjęcie urządzenia">
   <div class="bar"><button class="btn" id="viewer-close" type="button">Zamknij</button><button class="btn danger" id="viewer-del" type="button">Usuń zdjęcie</button></div>
 </div>
+<div class="sheet" id="sale-sheet" hidden style="z-index:25">
+  <form class="card" id="sale-form" role="dialog" aria-modal="true" aria-labelledby="sale-title" autocomplete="off">
+    <div class="card-top">
+      <div><div class="eyebrow">Rejestr sprzedaży</div><div class="code" id="sale-title"></div></div>
+      <button class="x" id="sale-close" type="button" aria-label="Zamknij">×</button>
+    </div>
+    <div class="retbox" id="sale-src" hidden></div>
+    <div class="grid">
+      <label>Data sprzedaży<input id="sl-data" type="date" required></label>
+      <label>Stawka ryczałtu<select id="sl-stawka"></select></label>
+      <label class="full sl-man">Asortyment / usługa<input id="sl-opis" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"></label>
+      <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
+      <label class="sl-man">Dokument<select id="sl-dok"><option value="prywatny">Klient prywatny</option><option value="ksef">Faktura KSeF</option></select></label>
+      <label class="full sl-man">Imię i nazwisko klienta<input id="sl-klient"></label>
+      <label class="sl-man">Telefon<input id="sl-tel" type="tel" inputmode="tel"></label>
+      <label class="sl-man">E-mail<input id="sl-email" type="email" inputmode="email"></label>
+      <label class="full">Notatka<textarea id="sl-note" placeholder="np. zapłacone przelewem, dosłany kabel"></textarea></label>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="sale-save" type="submit">Zapisz</button>
+      <button class="btn danger" id="sale-del" type="button">Usuń z rejestru</button>
+      <button class="btn" id="sale-cancel" type="button">Anuluj</button>
+    </div>
+    <span class="msg" id="sale-msg"></span>
+  </form>
+</div>
+<div id="print-area"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <input id="photo-in" type="file" accept="image/*" multiple hidden>
 <input id="gallery-in" type="file" accept="image/*" hidden>
@@ -1882,11 +1974,23 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const $ = id => document.getElementById(id);
   const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const FIELDS = [["kod","Kod gwarancji"],["klient","Klient"],["telefon","Telefon"],["urzadzenie","Urządzenie"],["nrSeryjny","Nr seryjny"],["dataNaprawy","Data naprawy"],["gwarancjaMies","Gwarancja (mies.)"],["gwarancjaDo","Gwarancja do"],["kwota","Kwota (zł)"],["opis","Zakres naprawy"],["utworzono","Utworzono"],
-    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"],["notatki","Notatki"],["email","E-mail"],["powiadomienia","Powiadomienia"],["zwrot","Dane do zwrotu"]];
+    ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"],["notatki","Notatki"],["email","E-mail"],["powiadomienia","Powiadomienia"],["zwrot","Dane do zwrotu"],["sprzedaz","Rejestr sprzedaży"]];
   const STATUSES = [["przyjete","Przyjęte"],["naprawa","W naprawie"],["czesci","Czeka na części"],["gotowe","Gotowe"],["wydane","Wydane"],["wyslane","Wysłane"]];
   const ACCESSORIES = ["Urządzenie","Uchwyt","Kabel","Ładowarka","Karta pamięci","Etui","Pudełko"];
   const PAY = { gotowka: "Gotówka", blik: "BLIK", przelew: "Przelew", karta: "Karta" };
-  const DOCS = { paragon: "Paragon", faktura: "Faktura", brak: "Bez dokumentu" };
+  const DOCS = { paragon: "Paragon", faktura: "Faktura", brak: "Bez dokumentu", ksef: "Faktura KSeF", prywatny: "Klient prywatny" };
+  // sales register: repairs with these documents enter it when marked "Wysłane"
+  const SALE_DOCS = ["ksef", "prywatny"];
+  const RATES = [17, 15, 14, 12.5, 12, 10, 8.5, 5.5, 3, 2];
+  const RATE_REPAIR = 8.5, RATE_GOODS = 3;
+  const rateTxt = v => String(v).replace(".", ",") + "%";
+  function ensureSale(r){
+    if (SALE_DOCS.includes(r.dokument) && (r.status || "wydane") === "wyslane" && !r.sprzedaz) {
+      const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      r.sprzedaz = { data: d.toISOString().slice(0, 10), at: new Date().toISOString(), stawka: RATE_REPAIR, notatka: "" };
+    }
+    return r;
+  }
   const CARRIERS = [
     ["inpost", "InPost", n => "https://inpost.pl/sledzenie-przesylek?number=" + n],
     ["dpd", "DPD", n => "https://tracktrace.dpd.com.pl/parcelDetails?p1=" + n],
@@ -2020,11 +2124,14 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("settings").hidden = tab !== "set";
     $("tab-orders").setAttribute("aria-pressed", tab === "orders");
     $("orders").hidden = tab !== "orders";
+    $("tab-sales").setAttribute("aria-selected", tab === "sales");
+    $("sales").hidden = tab !== "sales";
   }
   $("tab-set").onclick = () => { if (view === "set") { show("list"); return; } show("set"); renderPreview(); checkScriptVersion(); };
   $("tab-orders").onclick = () => { if (view === "orders") { show("list"); return; } show("orders"); renderOrders(); loadOrders(); };
   $("tab-new").onclick = () => show("new");
   $("tab-list").onclick = () => show("list");
+  $("tab-sales").onclick = () => { show("sales"); renderSales(); };
 
   // ---------- form ----------
   $("f-acc").innerHTML = ACCESSORIES.map(a => `<button type="button" class="tg" aria-pressed="false" data-acc="${esc(a)}">${esc(a)}</button>`).join("");
@@ -2116,6 +2223,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
         let kod; for (let i = 0; i < 5; i++) { kod = genCode(); if (!(await store.exists(kod))) break; }
         rec.kod = kod; rec.utworzono = new Date().toISOString(); rec.status = "przyjete"; rec.wiadomosci = {};
       }
+      ensureSale(rec);
       await store.put(rec);
       if (!editing && pendingOrder) { const po = pendingOrder; rec.zgloszenie = po.id; if (po.zwrot) rec.zwrot = po.zwrot; await store.put(rec); setOrder(po.id, "przyjete", rec.kod).then(ok => { if (!ok) $("o-msg").textContent = "Naprawa zapisana, ale nie udało się oznaczyć zgłoszenia jako przyjętego. Zrób to ręcznie w zakładce zgłoszeń."; }); }
       msg.textContent = editing ? "Zmiany zapisane." : "Przyjęcie zapisane. Wyślij klientowi potwierdzenie.";
@@ -2191,7 +2299,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const csvVal = (r, k) => k === "gwarancjaDo" ? warrantyEnd(r) : k === "kwota" ? (noKw(r) ? "" : String(r.kwota).replace(".", ","))
     : k === "status" ? stLabel(stOf(r)) : k === "akcesoria" ? (r.akcesoria || []).join(", ")
     : k === "platnosc" ? (PAY[r.platnosc] || "") : k === "dokument" ? (DOCS[r.dokument] || "")
-    : k === "przewoznik" ? ((carrier(r.przewoznik) || [])[1] || "") : k === "odbior" ? (r.odbior ? JSON.stringify(r.odbior) : "") : k === "nrSeryjneDod" ? (r.nrSeryjneDod || []).join(", ") : k === "powiadomienia" ? (r.powiadomienia === false ? "nie" : "") : k === "zwrot" ? (r.zwrot ? JSON.stringify(r.zwrot) : "") : k === "wiadomosci" ? (r.wiadomosci && Object.keys(r.wiadomosci).length ? JSON.stringify(r.wiadomosci) : "") : r[k];
+    : k === "przewoznik" ? ((carrier(r.przewoznik) || [])[1] || "") : k === "odbior" ? (r.odbior ? JSON.stringify(r.odbior) : "") : k === "nrSeryjneDod" ? (r.nrSeryjneDod || []).join(", ") : k === "powiadomienia" ? (r.powiadomienia === false ? "nie" : "") : k === "zwrot" ? (r.zwrot ? JSON.stringify(r.zwrot) : "") : k === "sprzedaz" ? (r.sprzedaz ? JSON.stringify(r.sprzedaz) : "") : k === "wiadomosci" ? (r.wiadomosci && Object.keys(r.wiadomosci).length ? JSON.stringify(r.wiadomosci) : "") : r[k];
   const buildCSV = recs => "﻿" + [FIELDS.map(f => f[1]).join(";")].concat(recs.map(r => FIELDS.map(([k]) => csvCell(csvVal(r, k))).join(";"))).join("\r\n");
   $("export").onclick = async () => {
     const bm = $("backup-msg");
@@ -2231,12 +2339,13 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       const car = CARRIERS.find(c => c[1] === g("przewoznik") || c[0] === g("przewoznik"));
       let odb = null; try { odb = g("odbior") ? JSON.parse(g("odbior")) : null; } catch {}
       let zw = null; try { zw = g("zwrot") ? JSON.parse(g("zwrot")) : null; } catch {}
+      let spr = null; try { spr = g("sprzedaz") ? JSON.parse(g("sprzedaz")) : null; } catch {}
       out.push({ kod: g("kod"), klient: g("klient"), telefon: g("telefon"), urzadzenie: g("urzadzenie"),
         nrSeryjny: g("nrSeryjny").toUpperCase(), ...(g("nrSeryjneDod") ? { nrSeryjneDod: g("nrSeryjneDod").split(/\s*,\s*/).filter(Boolean).map(x => x.toUpperCase()) } : {}), dataNaprawy: toISO(g("dataNaprawy")) || todayISO(),
         gwarancjaMies: Number(g("gwarancjaMies")) || 3, kwota: g("kwota") === "" ? null : (parseKwota(g("kwota")) || 0),
         opis: g("opis"), utworzono: g("utworzono") || new Date().toISOString(),
         status: st ? st[0] : "wydane", akcesoria: g("akcesoria") ? g("akcesoria").split(/\s*,\s*/).filter(Boolean) : [],
-        usterka: g("usterka"), notatki: g("notatki"), email: g("email"), ...(g("powiadomienia") === "nie" ? { powiadomienia: false } : {}), ...(zw ? { zwrot: zw } : {}), platnosc: keyByLabel(PAY, g("platnosc")), dokument: keyByLabel(DOCS, g("dokument")),
+        usterka: g("usterka"), notatki: g("notatki"), email: g("email"), ...(g("powiadomienia") === "nie" ? { powiadomienia: false } : {}), ...(zw ? { zwrot: zw } : {}), ...(spr ? { sprzedaz: spr } : {}), platnosc: keyByLabel(PAY, g("platnosc")), dokument: keyByLabel(DOCS, g("dokument")),
         przewoznik: car ? car[0] : "", nrPrzesylki: g("nrPrzesylki"), wiadomosci: wiad, ...(g("zgloszenie") ? { zgloszenie: g("zgloszenie") } : {}), ...(odb ? { odbior: odb } : {}) });
     }
     return out;
@@ -2345,6 +2454,153 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   $("c-list").addEventListener("click", async e => { const b = e.target.closest(".del"); if (!b) return; cennik = cennik.filter(c => c.id !== b.dataset.id); await saveCennik(); renderCennik(); });
 
 
+  // ---------- sales register ----------
+  let manualSales = [], ksToken = "", saleEdit = null, slY = new Date().getFullYear(), slM = new Date().getMonth();
+  const KS_URL = "https://nawigacje-bilgoraj.pl/ksiegowa.html#k=";
+  $("sl-stawka").innerHTML = RATES.map(v => `<option value="${v}">${rateTxt(v)}</option>`).join("");
+  async function saveManual(backup = true){ try { await store.setSetting("sprzedaz", JSON.stringify(manualSales)); } catch { $("sl-msg").textContent = "Nie udało się zapisać."; } if (backup) scheduleBackup(); }
+  // all entries with their register numbers (one sequence per month, ordered by sale date)
+  function saleEntries(){
+    const list = records.filter(r => r.sprzedaz && !r.sprzedaz.usunieta && SALE_DOCS.includes(r.dokument)).map(r => ({
+      id: "n:" + r.kod, zrodlo: "naprawa", kod: r.kod, data: r.sprzedaz.data, at: r.sprzedaz.at || "", klient: r.klient || "", telefon: r.telefon || "", email: r.email || "",
+      opis: "Naprawa " + (r.urzadzenie || "nawigacji") + (snAll(r) ? " (nr ser. " + snAll(r) + ")" : ""), kwota: noKw(r) ? null : Number(r.kwota),
+      stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || ""
+    })).concat(manualSales.map(m => ({ id: "r:" + m.id, zrodlo: "reczna", kod: "", data: m.data, at: m.at || "", klient: m.klient || "", telefon: m.telefon || "", email: m.email || "",
+      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "" })));
+    list.sort((a, b) => (a.data || "").localeCompare(b.data || "") || (a.at || "").localeCompare(b.at || ""));
+    const cnt = {};
+    list.forEach(e => { const k = (e.data || "").slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; const [y, m] = k.split("-"); e.lp = cnt[k]; e.nr = `PL/${cnt[k]}/NV/${m}/${y}`; });
+    return list;
+  }
+  const saleOut = e => ({ nr: e.nr, lp: e.lp, data: e.data, klient: e.klient, telefon: e.telefon, email: e.email, opis: e.opis, dokument: DOCS[e.dokument] || e.dokument, stawka: e.stawka, kwota: e.kwota, notatka: e.notatka, zrodlo: e.zrodlo });
+  const monthKey = () => `${slY}-${String(slM + 1).padStart(2, "0")}`;
+  const monthEntries = () => saleEntries().filter(e => (e.data || "").startsWith(monthKey()));
+  function rateSummary(list){
+    const by = {}; list.forEach(e => { if (e.kwota == null) return; const k = String(e.stawka); by[k] = (by[k] || 0) + e.kwota; });
+    const rows = Object.keys(by).map(Number).sort((a, b) => b - a).map(v => ({ stawka: v, przychod: Math.round(by[v] * 100) / 100, podatek: Math.round(by[v] * v) / 100 }));
+    return { rows, przychod: rows.reduce((a, r) => a + r.przychod, 0), podatek: rows.reduce((a, r) => a + r.podatek, 0) };
+  }
+  function renderSales(){
+    const list = monthEntries(), sum = rateSummary(list);
+    $("sl-title").textContent = `${MONTHS[slM]} ${slY}`;
+    $("sl-n").textContent = list.length; $("sl-zl").textContent = zl(sum.przychod);
+    $("sl-list").innerHTML = list.length ? list.map(e => `
+      <button class="sale" type="button" data-sid="${esc(e.id)}">
+        <span class="nr">${esc(e.nr)}</span><span class="amt${e.kwota == null ? " tbd" : ""}">${e.kwota == null ? "brak kwoty" : zl(e.kwota)}</span>
+        <span class="who">${esc(e.klient || "—")}</span>
+        <span class="meta">${fmtDate(e.data)}${e.telefon ? " · " + esc(e.telefon) : ""}${e.email ? " · " + esc(e.email) : ""}<br>${esc(e.opis || "—")}</span>
+        <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : `<span class="tag">sprzedaż</span>`}</span>
+        ${e.notatka ? `<span class="note">Notatka: ${esc(e.notatka)}</span>` : ""}
+      </button>`).join("") : `<div class="empty"><strong>Brak wpisów w tym miesiącu</strong><span>Naprawa z dokumentem „Faktura KSeF” lub „Klient prywatny” pojawi się tu po kliknięciu statusu „Wysłane”. Sprzedaż towaru dodasz przyciskiem „+ Dodaj sprzedaż”.</span></div>`;
+    $("sl-rates").innerHTML = sum.rows.length ? `<div class="tablewrap"><table class="ratetab"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td>${zl(r.przychod)}</td><td>${zl(r.podatek)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Razem</td><td>${zl(sum.przychod)}</td><td>${zl(sum.podatek)}</td></tr></tfoot></table></div>` : "";
+  }
+  $("sl-prev").onclick = () => { if (--slM < 0) { slM = 11; slY--; } renderSales(); };
+  $("sl-next").onclick = () => { if (++slM > 11) { slM = 0; slY++; } renderSales(); };
+  $("sl-list").addEventListener("click", e => { const b = e.target.closest("[data-sid]"); if (b) openSale(b.dataset.sid); });
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-sale]"); if (a) { const id = a.dataset.sale; closeCard(); show("sales"); const en = saleEntries().find(x => x.id === id); if (en) { slY = +en.data.slice(0, 4); slM = +en.data.slice(5, 7) - 1; } renderSales(); openSale(id); return; }
+    if (e.target.closest("[data-sale-restore]") && current && current.sprzedaz) updateCurrent({ sprzedaz: { ...current.sprzedaz, usunieta: false } });
+  });
+
+  // add / edit dialog
+  let saleArm = null;
+  function openSale(id){
+    const en = id ? saleEntries().find(x => x.id === id) : null;
+    if (id && !en) return;
+    saleEdit = en; clearTimeout(saleArm); saleArm = null;
+    const man = !en || en.zrodlo === "reczna";
+    document.querySelectorAll(".sl-man").forEach(el => el.hidden = !man);
+    $("sale-title").textContent = en ? en.nr : "Nowa sprzedaż";
+    $("sale-src").hidden = man;
+    if (!man) $("sale-src").innerHTML = `<span class="lbl">Wpis z rejestru napraw · ${esc(DOCS[en.dokument] || "")}</span><b>${esc(en.klient)}</b><span>${esc(en.opis)}</span><span>${esc(en.telefon)}${en.email ? " · " + esc(en.email) : ""}</span><span class="big">${en.kwota == null ? "brak kwoty – wpisz ją na karcie naprawy" : zl(en.kwota)}</span><button type="button" class="linkbtn" style="justify-self:start" id="sale-open-rep">Otwórz naprawę</button>`;
+    $("sl-data").value = en ? en.data : todayISO();
+    $("sl-stawka").value = String(en ? en.stawka : RATE_GOODS);
+    $("sl-opis").value = en && man ? en.opis : ""; $("sl-kwota").value = en && man && en.kwota != null ? String(en.kwota).replace(".", ",") : "";
+    $("sl-dok").value = en && man ? en.dokument : "prywatny";
+    $("sl-klient").value = en && man ? en.klient : ""; $("sl-tel").value = en && man ? en.telefon : ""; $("sl-email").value = en && man ? en.email : "";
+    $("sl-note").value = en ? en.notatka : "";
+    $("sale-del").hidden = !en; $("sale-del").textContent = "Usuń z rejestru"; $("sale-del").classList.remove("armed");
+    $("sale-msg").textContent = "";
+    $("sale-sheet").hidden = false;
+    if ($("sale-open-rep")) $("sale-open-rep").onclick = () => { const r = records.find(x => x.kod === en.kod); closeSale(); if (r) openCard(r); };
+    if (!en) setTimeout(() => $("sl-opis").focus(), 60);
+  }
+  function closeSale(){ $("sale-sheet").hidden = true; saleEdit = null; }
+  $("sale-close").onclick = $("sale-cancel").onclick = closeSale;
+  $("sale-sheet").addEventListener("click", e => { if (e.target.id === "sale-sheet") closeSale(); });
+  $("sl-add").onclick = () => openSale(null);
+  $("sale-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const m = $("sale-msg"), data = $("sl-data").value, stawka = Number($("sl-stawka").value), note = $("sl-note").value.trim();
+    if (!data) { m.textContent = "Podaj datę sprzedaży."; return; }
+    if (saleEdit && saleEdit.zrodlo === "naprawa") {
+      const r = records.find(x => x.kod === saleEdit.kod); if (!r) return;
+      await store.put({ ...r, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note } });
+    } else {
+      const kw = parseKwota($("sl-kwota").value), opis = $("sl-opis").value.trim();
+      if (!opis) { m.textContent = "Wpisz, co zostało sprzedane."; $("sl-opis").focus(); return; }
+      if (isNaN(kw) || kw <= 0) { m.textContent = "Wpisz kwotę, np. 40 albo 39,99."; $("sl-kwota").focus(); return; }
+      const rec = { data, stawka, notatka: note, opis, kwota: kw, dokument: $("sl-dok").value, klient: $("sl-klient").value.trim(), telefon: $("sl-tel").value.trim(), email: $("sl-email").value.trim() };
+      if (saleEdit) { const i = manualSales.findIndex(x => "r:" + x.id === saleEdit.id); if (i >= 0) manualSales[i] = { ...manualSales[i], ...rec }; }
+      else manualSales.push({ id: uid(), at: new Date().toISOString(), ...rec });
+      await saveManual();
+    }
+    if (!(saleEdit && saleEdit.zrodlo === "naprawa")) renderSales();
+    const y = +data.slice(0, 4), mo = +data.slice(5, 7) - 1; slY = y; slM = mo;
+    closeSale(); renderSales(); $("sl-msg").textContent = "Zapisano.";
+  });
+  async function deleteSale(en){
+    if (en.zrodlo === "naprawa") { const r = records.find(x => x.kod === en.kod); if (r) await store.put({ ...r, sprzedaz: { ...r.sprzedaz, usunieta: true } }); }
+    else { manualSales = manualSales.filter(x => "r:" + x.id !== en.id); await saveManual(); }
+    closeSale(); renderSales(); $("sl-msg").textContent = `Usunięto ${en.nr}. Numery kolejnych wpisów w tym miesiącu przesunęły się.`;
+  }
+  $("sale-del").onclick = () => {
+    const en = saleEdit; if (!en) return;
+    if (pinHash) { guard(`Usunąć ${en.nr}? Numery kolejnych wpisów w tym miesiącu się zmienią.`, () => deleteSale(en), "Usuń wpis"); return; }
+    if (!saleArm) { $("sale-del").classList.add("armed"); $("sale-del").textContent = "Na pewno? Numery się przesuną"; saleArm = setTimeout(() => { saleArm = null; $("sale-del").classList.remove("armed"); $("sale-del").textContent = "Usuń z rejestru"; }, 4000); return; }
+    clearTimeout(saleArm); saleArm = null; deleteSale(en);
+  };
+
+  // print and Excel export of the selected month
+  $("sl-print").onclick = () => {
+    const list = monthEntries(), sum = rateSummary(list);
+    if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
+    $("print-area").innerHTML = `<h1>Ewidencja sprzedaży – ${MONTHS[slM]} ${slY}</h1>
+      <p class="sub">SleschGPS Beniamin Dziura · ul. Włosiankarska 15/37, 23-400 Biłgoraj · VAT: zwolniony · wydruk ${fmtDate(todayISO())}</p>
+      <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Asortyment / usługa</th><th>Dokument</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
+      <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
+      <table class="sum"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td class="n">${zl(r.przychod)}</td><td class="n">${zl(r.podatek)}</td></tr>`).join("")}<tr><td><b>Razem</b></td><td class="n"><b>${zl(sum.przychod)}</b></td><td class="n"><b>${zl(sum.podatek)}</b></td></tr></tbody></table>`;
+    window.print();
+  };
+  $("sl-csv").onclick = async () => {
+    const list = monthEntries();
+    if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
+    const head = ["Lp.", "Nr ewidencyjny", "Data", "Klient", "Telefon", "E-mail", "Asortyment / usługa", "Dokument", "Stawka ryczałtu (%)", "Kwota (zł)", "Notatka"];
+    const rows = list.map(e => [e.lp, e.nr, fmtDate(e.data), e.klient, e.telefon, e.email, e.opis, DOCS[e.dokument] || "", String(e.stawka).replace(".", ","), e.kwota == null ? "" : String(e.kwota).replace(".", ","), e.notatka]);
+    const blob = new Blob(["\uFEFF" + [head].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n")], { type: "text/csv" });
+    try { await store.saveFile(`SleschGPS-sprzedaz-${monthKey()}.csv`, blob); $("sl-msg").textContent = "Zapisano plik do Excela."; } catch { $("sl-msg").textContent = "Nie udało się zapisać pliku."; }
+  };
+
+  // link for the accountant
+  function renderKs(){
+    const on = !!ksToken;
+    $("ks-status").className = "status " + (on ? "on" : "warn");
+    $("ks-status-t").textContent = on ? (cloudUrl ? "Link jest włączony." : "Link jest utworzony, ale działa dopiero po połączeniu kopii w chmurze.") : "Link nie jest utworzony.";
+    $("ks-box").hidden = !on; $("ks-url").textContent = on ? KS_URL + ksToken : "";
+    $("ks-make").hidden = on; $("ks-copy").hidden = $("ks-new").hidden = $("ks-off").hidden = $("ks-open").hidden = !on;
+    if (on) $("ks-open").href = KS_URL + ksToken;
+  }
+  const newToken = () => { const a = new Uint32Array(24); crypto.getRandomValues(a); const C = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; return Array.from(a, x => C[x % C.length]).join(""); };
+  async function setKs(t, msg){
+    ksToken = t; try { await store.setSetting("ks", t); } catch {}
+    renderKs(); $("ks-msg").textContent = msg;
+    if (cloudUrl) { const o = await runBackup(); if (o && (o.res === "fail" || o.res === "blocked")) $("ks-msg").textContent = msg + " Uwaga: nie udało się jeszcze wysłać zmiany do skryptu Google — wyślij kopię w sekcji Kopia w chmurze."; }
+  }
+  $("ks-make").onclick = () => guard("Utworzyć link dla księgowej?", () => setKs(newToken(), "Link utworzony. Skopiuj go i wyślij księgowej."));
+  $("ks-new").onclick = () => guard("Utworzyć nowy link? Stary przestanie działać.", () => setKs(newToken(), "Utworzono nowy link. Stary już nie działa — wyślij księgowej nowy."));
+  $("ks-off").onclick = () => guard("Wyłączyć link dla księgowej?", () => setKs("", "Link wyłączony. Księgowa nie zobaczy już rejestru."));
+  $("ks-copy").onclick = () => { const p = navigator.clipboard?.writeText(KS_URL + ksToken); if (p) p.then(() => { $("ks-msg").textContent = "Skopiowano link."; }, () => { $("ks-msg").textContent = "Zaznacz link i skopiuj ręcznie."; }); };
+
   // settings: client tracking
   function renderTrk(){
     document.querySelectorAll(".sw[data-opt]").forEach(b => b.setAttribute("aria-checked", String(!!trkOpts[b.dataset.opt])));
@@ -2362,6 +2618,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!info) return;
     const v = Number(info.version) || 0;
     $("trk-ver").hidden = v >= 7;
+    if (ksToken && v < 8) { $("ks-status").className = "status err"; $("ks-status-t").textContent = "Zaktualizuj skrypt Google do wersji 8 (⚙ → Kopia w chmurze → Instrukcja konfiguracji), inaczej księgowa nie zobaczy rejestru."; }
     $("trk-ver-t").textContent = "Twój skrypt Google ma starszą wersję (" + (v || "?") + "). Śledzenie i e-maile zadziałają po aktualizacji: ⚙ → Kopia w chmurze → Instrukcja konfiguracji → „Masz już wdrożoną starszą wersję skryptu?”.";
   }
 
@@ -2436,7 +2693,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   });
 
   // ---------- cloud backup (Google Drive via Apps Script) ----------
-  const GAS_SRC = "// SleschGPS Serwis – kopia zapasowa na Dysku Google + status paczek InPost + zgłoszenia ze strony + potwierdzenie dla klienta + strona śledzenia naprawy + automatyczne e-maile o statusie (wersja 7)\n// Nic tu nie zmieniaj. Wklej całość, zapisz i wdróż jako aplikację internetową.\n\nconst FOLDER = \"SleschGPS kopie zapasowe\";\nconst CURRENT = \"SleschGPS-rejestr-AKTUALNY.csv\";\nconst KEEP_DAYS = 60; // ile dziennych kopii trzymać\nconst EMERGENCY = \"02d6994faa261cf4e9d48e6dc5a034055d980565ee26b766479f2c6a8c828709\";\nconst NOTIFY = \"sleschgsm@wp.pl\"; // tu przychodzą powiadomienia o nowych zgłoszeniach\nconst ORDERS = \"SleschGPS zgłoszenia ze strony\";\nconst ORDER_COLS = [\"ID\", \"Data zgłoszenia\", \"Status\", \"Imię i nazwisko\", \"Telefon\", \"E-mail\", \"Urządzenie\", \"Usterka\", \"Dostarczenie\", \"Uwagi\", \"Kod naprawy\", \"Dane do zwrotu\"];\nconst TRACK = \"https://nawigacje-bilgoraj.pl/status.html?kod=\"; // strona śledzenia naprawy\nconst REVIEW = \"https://share.google/BQ6bItwWcq6KqG4D5\";\nconst STATES = \"SleschGPS-statusy.json\"; // ostatnio znane statusy (do automatycznych e-maili)\nconst MAX_MAILS = 25; // najwięcej automatycznych e-maili przy jednej kopii\nconst ORDER_STATUSES = [\"nowe\", \"przyjete\", \"odrzucone\"];\nconst MAX_PER_HOUR = 40;\n// Instrukcja wysyłki – trafia mailem do klienta, który podał adres e-mail\nconst SHIPPING = [\n  \"Możesz wysłać nawigację od razu, nie musisz czekać na wycenę.\",\n  \"\",\n  \"ADRES DO WYSYŁKI\",\n  \"SLESCHGPS Beniamin Dziura\",\n  \"ul. Włosiankarska 15/37\",\n  \"23-400 Biłgoraj\",\n  \"\",\n  \"albo PACZKOMAT INPOST: BIL02M\",\n  \"e-mail odbiorcy: sleschgsm@wp.pl\",\n  \"tel. odbiorcy: 504 789 595\",\n  \"\",\n  \"JAK ZAPAKOWAĆ\",\n  \"- Napisz na paczce NUMER ZGŁOSZENIA (podany wyżej) albo włóż do środka kartkę z tym numerem i numerem telefonu.\",\n  \"- Najlepiej wyślij cały komplet (nawigacja, uchwyt, kabel), zależnie od tego, czego dotyczy usterka.\",\n  \"- Zabezpiecz ekran, np. folią bąbelkową, żeby nic nie latało w pudełku.\",\n  \"\",\n  \"Po naprawie odeślę nawigację, a koszt wysyłki doliczę do rachunku.\"\n].join(\"\\n\");\n\n// Zapis: kopia rejestru (wysyła aplikacja), zgłoszenie ze strony, zmiana statusu zgłoszenia\nfunction doPost(e) {\n  let body;\n  try { body = JSON.parse(e.postData.contents); } catch (err) { return reply_({ ok: false, error: \"bad_request\" }); }\n  if (body && body.app === \"SleschGPS-zgloszenie\") return newOrder_(body);\n  if (body && body.app === \"SleschGPS-zgloszenie-status\") return setOrder_(body);\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    if (!body || body.app !== \"SleschGPS\" || typeof body.csv !== \"string\") return reply_({ ok: false, error: \"bad_request\" });\n    const folder = folder_();\n    save_(folder, CURRENT, body.csv);\n    save_(folder, \"SleschGPS-rejestr-\" + String(body.day).replace(/[^0-9-]/g, \"\") + \".csv\", body.csv);\n    cleanup_(folder);\n    const now = Date.now();\n    const opts = body.opts && typeof body.opts === \"object\" ? body.opts : {};\n    PropertiesService.getScriptProperties().setProperties({\n      updated: String(now), count: String(Number(body.count) || 0), pin: String(body.pin || \"\"),\n      opts: JSON.stringify({ track: opts.track !== false, mail: opts.mail === true, kw: opts.kw !== false })\n    });\n    let mailed = 0;\n    try { mailed = statusMails_(folder, body.csv, opts); } catch (err) {}\n    return reply_({ ok: true, count: body.count, updated: now, mailed: mailed });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n// Odczyt: ?action=info, ?action=latest&h=… (cała kopia, wymaga kodu), ?action=inpost&nr=… (status paczki InPost),\n// ?action=orders&h=… (zgłoszenia ze strony, wymaga kodu)\nfunction doGet(e) {\n  const p = (e && e.parameter) || {};\n  const props = PropertiesService.getScriptProperties();\n  const updated = Number(props.getProperty(\"updated\") || 0);\n  const count = Number(props.getProperty(\"count\") || 0);\n  if (p.action === \"info\") return reply_({ ok: true, app: \"SleschGPS\", version: 7, updated: updated, count: count });\n  if (p.action === \"inpost\") {\n    const nr = String(p.nr || \"\").replace(/[^0-9A-Za-z]/g, \"\").slice(0, 40);\n    if (!nr) return reply_({ ok: false, error: \"no_number\" });\n    const res = UrlFetchApp.fetch(\"https://api-shipx-pl.easypack24.net/v1/tracking/\" + encodeURIComponent(nr), { muteHttpExceptions: true });\n    let data = null;\n    try { data = JSON.parse(res.getContentText()); } catch (err) {}\n    return reply_({ ok: res.getResponseCode() === 200, code: res.getResponseCode(), data: data });\n  }\n  if (p.action === \"latest\") {\n    const who = auth_(p.h);\n    if (!who) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n    const it = folder_().getFilesByName(CURRENT);\n    const csv = it.hasNext() ? it.next().getBlob().getDataAsString(\"UTF-8\") : \"\";\n    return reply_({ ok: true, csv: csv, updated: updated, count: count, who: who });\n  }\n  if (p.action === \"orders\") {\n    if (!auth_(p.h)) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n    const sh = ordersSheet_();\n    const n = sh.getLastRow() - 1;\n    const rows = n > 0 ? sh.getRange(2, 1, n, ORDER_COLS.length).getValues() : [];\n    const list = rows.filter(r => r[0]).map(r => ({\n      id: String(r[0]), data: r[1] instanceof Date ? r[1].toISOString() : String(r[1]), status: String(r[2] || \"nowe\"),\n      klient: plain_(r[3]), telefon: plain_(r[4]), email: plain_(r[5]), urzadzenie: plain_(r[6]),\n      usterka: plain_(r[7]), dostarczenie: plain_(r[8]), uwagi: plain_(r[9]), kod: plain_(r[10]), zwrot: json_(r[11])\n    })).reverse().slice(0, 300);\n    return reply_({ ok: true, orders: list });\n  }\n  if (p.action === \"status\") return reply_(trackInfo_(String(p.kod || \"\")));\n  return reply_({ ok: true, app: \"SleschGPS\", version: 7 });\n}\n\nfunction auth_(h) {\n  const pin = PropertiesService.getScriptProperties().getProperty(\"pin\") || \"\";\n  if (h && pin && h === pin) return \"pin\";\n  if (h && h === EMERGENCY) return \"emergency\";\n  return null;\n}\n\n// ---------- zgłoszenia ze strony ----------\nfunction newOrder_(b) {\n  if (b.web) return reply_({ ok: true }); // pułapka na roboty\n  const f = k => String(b[k] == null ? \"\" : b[k]).replace(/\\s+/g, \" \").trim();\n  const o = {\n    klient: f(\"klient\").slice(0, 80), telefon: f(\"telefon\").slice(0, 30), email: f(\"email\").slice(0, 120),\n    urzadzenie: f(\"urzadzenie\").slice(0, 120), usterka: String(b.usterka || \"\").trim().slice(0, 2000),\n    dostarczenie: f(\"dostarczenie\").slice(0, 60), uwagi: String(b.uwagi || \"\").trim().slice(0, 1000)\n  };\n  // dane do zwrotu (opcjonalnie): sposób, paczkomat, adres, telefon i e-mail do przesyłki\n  const z = b.zwrot && typeof b.zwrot === \"object\" ? b.zwrot : {};\n  const zf = k => String(z[k] == null ? \"\" : z[k]).replace(/\\s+/g, \" \").trim().slice(0, 120);\n  const zwrot = { sposob: zf(\"sposob\"), paczkomat: zf(\"paczkomat\").toUpperCase().slice(0, 20), ulica: zf(\"ulica\"), kod: zf(\"kod\").slice(0, 10),\n    miasto: zf(\"miasto\"), telefon: zf(\"telefon\").slice(0, 30), email: zf(\"email\") };\n  const hasZwrot = Object.keys(zwrot).some(k => zwrot[k]);\n  const zwrotText = hasZwrot ? zwrotText_(zwrot) : \"\";\n  if (!o.klient || o.telefon.replace(/\\D/g, \"\").length < 9 || !o.urzadzenie || !o.usterka || b.zgoda !== true) {\n    return reply_({ ok: false, error: \"missing\" });\n  }\n  const cache = CacheService.getScriptCache();\n  const hits = Number(cache.get(\"hits\") || 0);\n  if (hits >= MAX_PER_HOUR) return reply_({ ok: false, error: \"busy\" });\n  cache.put(\"hits\", String(hits + 1), 3600);\n\n  let id;\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    // krótki numer zgłoszenia po kolei: Z-1001, Z-1002, …\n    const props = PropertiesService.getScriptProperties();\n    const next = Math.max(1001, Number(props.getProperty(\"orderSeq\") || 1000) + 1);\n    props.setProperty(\"orderSeq\", String(next));\n    id = \"Z-\" + next;\n    ordersSheet_().appendRow([id, new Date(), \"nowe\", safe_(o.klient), safe_(o.telefon), safe_(o.email),\n      safe_(o.urzadzenie), safe_(o.usterka), safe_(o.dostarczenie), safe_(o.uwagi), \"\", hasZwrot ? JSON.stringify(zwrot) : \"\"]);\n  } finally {\n    lock.releaseLock();\n  }\n  try {\n    const okMail = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(o.email);\n    MailApp.sendEmail({\n      to: NOTIFY,\n      subject: \"Nowe zgłoszenie \" + id + \": \" + o.urzadzenie + \" – \" + o.klient,\n      body: \"Nowe zgłoszenie ze strony SleschGPS: \" + id + \"\\n\\n\" +\n        \"Klient: \" + o.klient + \"\\nTelefon: \" + o.telefon + \"\\nE-mail: \" + (o.email || \"—\") +\n        \"\\nUrządzenie: \" + o.urzadzenie + \"\\nDostarczenie: \" + (o.dostarczenie || \"—\") +\n        \"\\n\\nUsterka:\\n\" + o.usterka + (o.uwagi ? \"\\n\\nUwagi:\\n\" + o.uwagi : \"\") +\n        (zwrotText ? \"\\n\\nDane do zwrotu:\\n\" + zwrotText : \"\") +\n        \"\\n\\nZgłoszenie czeka w aplikacji SleschGPS Serwis → Zgłoszenia ze strony.\",\n      replyTo: okMail ? o.email : NOTIFY\n    });\n  } catch (err) {}\n  try {\n    if (/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(o.email)) {\n      MailApp.sendEmail({\n        to: o.email,\n        name: \"SleschGPS\",\n        replyTo: NOTIFY,\n        subject: \"SleschGPS – zgłoszenie \" + id + \" (\" + o.urzadzenie + \")\",\n        body: \"Dzień dobry \" + o.klient + \",\\n\\n\" +\n          \"dziękuję za zgłoszenie naprawy nawigacji \" + o.urzadzenie + \". Oddzwonię z wyceną najszybciej, jak się da.\\n\\n\" +\n          \"NUMER ZGŁOSZENIA: \" + id + \"\\nNapisz go na paczce albo na kartce w środku – dzięki temu od razu wiem, czyja to nawigacja.\\n\\n\" +\n          SHIPPING + \"\\n\\n\" +\n          \"Twoje zgłoszenie \" + id + \":\\nUsterka: \" + o.usterka + \"\\nTelefon: \" + o.telefon + \"\\n\" +\n          (zwrotText ? \"\\nDane do zwrotu naprawionej nawigacji:\\n\" + zwrotText + \"\\n\" : \"\") + \"\\n\" +\n          \"Pozdrawiam\\nBeniamin Dziura, SleschGPS\\ntel. 504 789 595 · sleschgsm@wp.pl\\nhttps://sleschgsm.github.io\"\n      });\n    }\n  } catch (err) {}\n  return reply_({ ok: true, id: id });\n}\n\nfunction setOrder_(b) {\n  if (!auth_(b.h)) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n  if (ORDER_STATUSES.indexOf(b.status) < 0) return reply_({ ok: false, error: \"bad_status\" });\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    const sh = ordersSheet_();\n    const n = sh.getLastRow() - 1;\n    if (n < 1) return reply_({ ok: false, error: \"not_found\" });\n    const ids = sh.getRange(2, 1, n, 1).getValues();\n    for (let i = 0; i < ids.length; i++) {\n      if (String(ids[i][0]) === String(b.id)) {\n        sh.getRange(i + 2, 3).setValue(b.status);\n        if (b.kod != null) sh.getRange(i + 2, 11).setValue(safe_(String(b.kod).slice(0, 40)));\n        return reply_({ ok: true });\n      }\n    }\n    return reply_({ ok: false, error: \"not_found\" });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction ordersSheet_() {\n  const props = PropertiesService.getScriptProperties();\n  let ss = null;\n  const id = props.getProperty(\"ordersId\");\n  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (err) { ss = null; } }\n  if (!ss) {\n    ss = SpreadsheetApp.create(ORDERS);\n    try { DriveApp.getFileById(ss.getId()).moveTo(folder_()); } catch (err) {}\n    const sh = ss.getSheets()[0];\n    sh.setName(\"Zgłoszenia\");\n    sh.appendRow(ORDER_COLS);\n    sh.setFrozenRows(1);\n    sh.getRange(1, 1, 1, ORDER_COLS.length).setFontWeight(\"bold\");\n    props.setProperty(\"ordersId\", ss.getId());\n  }\n  const sh = ss.getSheets()[0];\n  // starszy arkusz: dopisz brakujące nagłówki nowych kolumn\n  if (sh.getLastColumn() < ORDER_COLS.length) {\n    sh.getRange(1, 1, 1, ORDER_COLS.length).setValues([ORDER_COLS]).setFontWeight(\"bold\");\n  }\n  return sh;\n}\n\nfunction zwrotText_(z) {\n  const lines = [];\n  if (z.sposob) lines.push(\"Sposób zwrotu: \" + z.sposob);\n  if (z.paczkomat) lines.push(\"Paczkomat: \" + z.paczkomat);\n  const adr = [z.ulica, [z.kod, z.miasto].filter(String).join(\" \")].filter(String).join(\", \");\n  if (adr) lines.push(\"Adres: \" + adr);\n  if (z.telefon) lines.push(\"Telefon do przesyłki: \" + z.telefon);\n  if (z.email) lines.push(\"E-mail do przesyłki: \" + z.email);\n  return lines.join(\"\\n\");\n}\nfunction plDate_(iso) { const m = String(iso || \"\").match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m ? m[3] + \".\" + m[2] + \".\" + m[1] : String(iso || \"\"); }\nfunction json_(v) { try { return v ? JSON.parse(String(v)) : null; } catch (err) { return null; } }\n\n// ---------- śledzenie naprawy przez klienta ----------\nconst ST_KEYS = { \"Przyjęte\": \"przyjete\", \"W naprawie\": \"naprawa\", \"Czeka na części\": \"czesci\", \"Gotowe\": \"gotowe\", \"Wydane\": \"wydane\", \"Wysłane\": \"wyslane\" };\nconst ST_TEXT = { przyjete: \"Przyjęte do naprawy\", naprawa: \"W naprawie\", czesci: \"Czeka na części\", gotowe: \"Naprawa gotowa\", wydane: \"Wydane klientowi\", wyslane: \"Wysłane do klienta\" };\nconst CARRIER_LINKS = {\n  \"InPost\": n => \"https://inpost.pl/sledzenie-przesylek?number=\" + n,\n  \"DPD\": n => \"https://tracktrace.dpd.com.pl/parcelDetails?p1=\" + n,\n  \"DHL\": n => \"https://sprawdz.dhl.com.pl/laststatus.aspx?NR1=\" + n,\n  \"Poczta Polska\": n => \"https://emonitoring.poczta-polska.pl/?numer=\" + n,\n  \"GLS\": n => \"https://gls-group.eu/PL/pl/sledzenie-paczek?match=\" + n,\n  \"UPS\": n => \"https://wwwapps.ups.com/WebTracking?loc=pl_PL&tracknum=\" + n\n};\nfunction opts_() {\n  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(\"opts\") || \"{}\"); } catch (err) { return {}; }\n}\nfunction parseCsv_(text) {\n  text = String(text || \"\").replace(/^\\uFEFF/, \"\");\n  const rows = []; let row = [], cell = \"\", q = false;\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (q) { if (c === '\"') { if (text[i + 1] === '\"') { cell += '\"'; i++; } else q = false; } else cell += c; }\n    else if (c === '\"') q = true;\n    else if (c === \";\") { row.push(cell); cell = \"\"; }\n    else if (c === \"\\n\" || c === \"\\r\") { if (c === \"\\r\" && text[i + 1] === \"\\n\") i++; row.push(cell); rows.push(row); row = []; cell = \"\"; }\n    else cell += c;\n  }\n  if (cell || row.length) { row.push(cell); rows.push(row); }\n  const head = rows.shift() || [];\n  return rows.filter(r => r.some(x => String(x).trim())).map(r => { const o = {}; head.forEach((h, i) => o[String(h).trim()] = String(r[i] == null ? \"\" : r[i]).trim()); return o; });\n}\nfunction recordsFromCsv_(csv) {\n  return parseCsv_(csv).filter(r => r[\"Kod gwarancji\"]).map(r => ({\n    kod: r[\"Kod gwarancji\"], klient: r[\"Klient\"] || \"\", urzadzenie: r[\"Urządzenie\"] || \"\", status: ST_KEYS[r[\"Status\"]] || \"wydane\",\n    utworzono: r[\"Utworzono\"] || \"\", dataNaprawy: r[\"Data naprawy\"] || \"\", gwarancjaDo: r[\"Gwarancja do\"] || \"\",\n    kwota: r[\"Kwota (zł)\"] || \"\", przewoznik: r[\"Przewoźnik\"] || \"\", nrPrzesylki: r[\"Nr przesyłki\"] || \"\",\n    odbior: json_(r[\"Odbiór przesyłki\"]), email: r[\"E-mail\"] || \"\", powiadomienia: r[\"Powiadomienia\"] !== \"nie\"\n  }));\n}\nfunction currentCsv_() {\n  const it = folder_().getFilesByName(CURRENT);\n  return it.hasNext() ? it.next().getBlob().getDataAsString(\"UTF-8\") : \"\";\n}\nfunction trackLink_(r) { const f = CARRIER_LINKS[r.przewoznik]; return f && r.nrPrzesylki ? f(encodeURIComponent(r.nrPrzesylki)) : \"\"; }\nfunction trackInfo_(kod) {\n  kod = kod.trim().toUpperCase();\n  if (!/^SG-[A-Z0-9]{8}$/.test(kod)) return { ok: false, error: \"bad_code\" };\n  const o = opts_();\n  if (o.track === false) return { ok: false, error: \"off\" };\n  const cache = CacheService.getScriptCache(), ck = \"st_\" + kod + \"_\" + (PropertiesService.getScriptProperties().getProperty(\"updated\") || \"\");\n  const hit = cache.get(ck); if (hit) return JSON.parse(hit);\n  const r = recordsFromCsv_(currentCsv_()).find(x => x.kod === kod);\n  let out;\n  if (!r) out = { ok: false, error: \"not_found\" };\n  else {\n    const done = [\"gotowe\", \"wydane\", \"wyslane\"].indexOf(r.status) >= 0;\n    out = { ok: true, kod: r.kod, imie: (r.klient.split(/\\s+/)[0] || \"\"), urzadzenie: r.urzadzenie, status: r.status, statusText: ST_TEXT[r.status],\n      przyjeto: r.utworzono, dataNaprawy: done ? r.dataNaprawy : \"\", gwarancjaDo: done ? r.gwarancjaDo : \"\",\n      kwota: o.kw === false ? \"\" : r.kwota, przewoznik: r.status === \"wyslane\" ? r.przewoznik : \"\", nrPrzesylki: r.status === \"wyslane\" ? r.nrPrzesylki : \"\",\n      link: r.status === \"wyslane\" ? trackLink_(r) : \"\", odbior: r.status === \"wyslane\" && r.odbior ? r.odbior.stan || \"\" : \"\" };\n  }\n  try { cache.put(ck, JSON.stringify(out), 600); } catch (err) {}\n  return out;\n}\n\n// automatyczne e-maile do klientów po zmianie statusu (porównanie z poprzednią kopią)\nfunction statusMails_(folder, csv, opts) {\n  const recs = recordsFromCsv_(csv);\n  const it = folder.getFilesByName(STATES);\n  const file = it.hasNext() ? it.next() : null;\n  let prev = null;\n  if (file) { try { prev = JSON.parse(file.getBlob().getDataAsString(\"UTF-8\")); } catch (err) { prev = null; } }\n  const now = {}; recs.forEach(r => now[r.kod] = r.status);\n  let sent = 0;\n  if (prev && opts.mail === true) {\n    for (const r of recs) {\n      if (sent >= MAX_MAILS) break;\n      if (prev[r.kod] === r.status) continue;\n      if (!prev[r.kod] && r.status !== \"przyjete\") continue; // stare naprawy wczytane z pliku – bez maili\n      if (!r.powiadomienia || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(r.email)) continue;\n      try { MailApp.sendEmail(statusMail_(r, opts)); sent++; } catch (err) {}\n    }\n  }\n  const text = JSON.stringify(now);\n  if (file) file.setContent(text); else folder.createFile(STATES, text, MimeType.PLAIN_TEXT);\n  return sent;\n}\nfunction statusMail_(r, opts) {\n  const imie = r.klient.split(/\\s+/)[0] || \"\";\n  const dev = r.urzadzenie || \"nawigacja\";\n  const kw = r.kwota ? r.kwota + \" zł\" : \"\";\n  const lines = {\n    przyjete: \"przyjąłem do naprawy Twoje urządzenie: \" + dev + \". Numer zlecenia: \" + r.kod + \".\\nDam znać, gdy naprawa będzie gotowa.\",\n    naprawa: \"Twoje urządzenie \" + dev + \" jest właśnie w naprawie.\",\n    czesci: \"Naprawa urządzenia \" + dev + \" czeka na części. Dam znać, gdy dotrą i naprawa ruszy dalej.\",\n    gotowe: \"Twoje urządzenie \" + dev + \" jest naprawione i gotowe do odbioru.\" + (kw && opts.kw !== false ? \"\\nKoszt naprawy: \" + kw + \".\" : \"\"),\n    wydane: \"Dziękuję za skorzystanie z serwisu SleschGPS! Gwarancja na naprawę urządzenia \" + dev + \" jest ważna do \" + plDate_(r.gwarancjaDo) + \".\\n\\nBędę wdzięczny za krótką opinię w Google: \" + REVIEW,\n    wyslane: \"Twoje naprawione urządzenie \" + dev + \" zostało wysłane\" + (r.przewoznik ? \" (\" + r.przewoznik + \")\" : \"\") + \".\" +\n      (r.nrPrzesylki ? \"\\nNumer przesyłki: \" + r.nrPrzesylki : \"\") + (trackLink_(r) ? \"\\nŚledzenie paczki: \" + trackLink_(r) : \"\")\n  };\n  const link = opts.track !== false ? \"\\n\\nPostęp naprawy sprawdzisz tutaj: \" + TRACK + r.kod : \"\";\n  return {\n    to: r.email, name: \"SleschGPS\", replyTo: NOTIFY,\n    subject: \"SleschGPS – \" + ST_TEXT[r.status] + \" (\" + dev + \")\",\n    body: \"Dzień dobry\" + (imie ? \" \" + imie : \"\") + \",\\n\\n\" + (lines[r.status] || (\"Status naprawy: \" + ST_TEXT[r.status] + \".\")) + link +\n      \"\\n\\nW razie pytań zadzwoń: 504 789 595 albo odpisz na tego maila.\\n\\nPozdrawiam\\nBeniamin Dziura, SleschGPS\\nhttps://nawigacje-bilgoraj.pl\"\n  };\n}\n\n// arkusz nie wykona tekstu klienta jako formuły\nfunction safe_(v) { const s = String(v == null ? \"\" : v); return /^[=+\\-@]/.test(s) ? \"'\" + s : s; }\nfunction plain_(v) { return String(v == null ? \"\" : v); }\n\n// ---------- kopie zapasowe ----------\nfunction folder_() {\n  const it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\n\nfunction save_(folder, name, text) {\n  const it = folder.getFilesByName(name);\n  if (it.hasNext()) it.next().setContent(text);\n  else folder.createFile(name, text, MimeType.CSV);\n}\n\nfunction cleanup_(folder) {\n  const daily = [];\n  const it = folder.getFiles();\n  while (it.hasNext()) {\n    const f = it.next();\n    if (/^SleschGPS-rejestr-\\d{4}-\\d{2}-\\d{2}\\.csv$/.test(f.getName())) daily.push(f);\n  }\n  daily.sort((a, b) => b.getName().localeCompare(a.getName()));\n  daily.slice(KEEP_DAYS).forEach(f => f.setTrashed(true));\n}\n\nfunction reply_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n";
+  const GAS_SRC = "// SleschGPS Serwis – kopia zapasowa na Dysku Google + status paczek InPost + zgłoszenia ze strony + potwierdzenie dla klienta + strona śledzenia naprawy + automatyczne e-maile o statusie + rejestr sprzedaży dla księgowej (wersja 8)\n// Nic tu nie zmieniaj. Wklej całość, zapisz i wdróż jako aplikację internetową.\n\nconst FOLDER = \"SleschGPS kopie zapasowe\";\nconst CURRENT = \"SleschGPS-rejestr-AKTUALNY.csv\";\nconst KEEP_DAYS = 60; // ile dziennych kopii trzymać\nconst EMERGENCY = \"02d6994faa261cf4e9d48e6dc5a034055d980565ee26b766479f2c6a8c828709\";\nconst NOTIFY = \"sleschgsm@wp.pl\"; // tu przychodzą powiadomienia o nowych zgłoszeniach\nconst ORDERS = \"SleschGPS zgłoszenia ze strony\";\nconst ORDER_COLS = [\"ID\", \"Data zgłoszenia\", \"Status\", \"Imię i nazwisko\", \"Telefon\", \"E-mail\", \"Urządzenie\", \"Usterka\", \"Dostarczenie\", \"Uwagi\", \"Kod naprawy\", \"Dane do zwrotu\"];\nconst TRACK = \"https://nawigacje-bilgoraj.pl/status.html?kod=\"; // strona śledzenia naprawy\nconst REVIEW = \"https://share.google/BQ6bItwWcq6KqG4D5\";\nconst STATES = \"SleschGPS-statusy.json\"; // ostatnio znane statusy (do automatycznych e-maili)\nconst MAX_MAILS = 25;\nconst SALES = \"SleschGPS-rejestr-sprzedazy.json\"; // rejestr sprzedaży (wpisy z numerami) – dla księgowej\nconst SALES_MANUAL = \"SleschGPS-sprzedaz-reczna.json\"; // sprzedaż dopisana ręcznie w programie // najwięcej automatycznych e-maili przy jednej kopii\nconst ORDER_STATUSES = [\"nowe\", \"przyjete\", \"odrzucone\"];\nconst MAX_PER_HOUR = 40;\n// Instrukcja wysyłki – trafia mailem do klienta, który podał adres e-mail\nconst SHIPPING = [\n  \"Możesz wysłać nawigację od razu, nie musisz czekać na wycenę.\",\n  \"\",\n  \"ADRES DO WYSYŁKI\",\n  \"SLESCHGPS Beniamin Dziura\",\n  \"ul. Włosiankarska 15/37\",\n  \"23-400 Biłgoraj\",\n  \"\",\n  \"albo PACZKOMAT INPOST: BIL02M\",\n  \"e-mail odbiorcy: sleschgsm@wp.pl\",\n  \"tel. odbiorcy: 504 789 595\",\n  \"\",\n  \"JAK ZAPAKOWAĆ\",\n  \"- Napisz na paczce NUMER ZGŁOSZENIA (podany wyżej) albo włóż do środka kartkę z tym numerem i numerem telefonu.\",\n  \"- Najlepiej wyślij cały komplet (nawigacja, uchwyt, kabel), zależnie od tego, czego dotyczy usterka.\",\n  \"- Zabezpiecz ekran, np. folią bąbelkową, żeby nic nie latało w pudełku.\",\n  \"\",\n  \"Po naprawie odeślę nawigację, a koszt wysyłki doliczę do rachunku.\"\n].join(\"\\n\");\n\n// Zapis: kopia rejestru (wysyła aplikacja), zgłoszenie ze strony, zmiana statusu zgłoszenia\nfunction doPost(e) {\n  let body;\n  try { body = JSON.parse(e.postData.contents); } catch (err) { return reply_({ ok: false, error: \"bad_request\" }); }\n  if (body && body.app === \"SleschGPS-zgloszenie\") return newOrder_(body);\n  if (body && body.app === \"SleschGPS-zgloszenie-status\") return setOrder_(body);\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    if (!body || body.app !== \"SleschGPS\" || typeof body.csv !== \"string\") return reply_({ ok: false, error: \"bad_request\" });\n    const folder = folder_();\n    save_(folder, CURRENT, body.csv);\n    save_(folder, \"SleschGPS-rejestr-\" + String(body.day).replace(/[^0-9-]/g, \"\") + \".csv\", body.csv);\n    cleanup_(folder);\n    const now = Date.now();\n    const opts = body.opts && typeof body.opts === \"object\" ? body.opts : {};\n    PropertiesService.getScriptProperties().setProperties({\n      updated: String(now), count: String(Number(body.count) || 0), pin: String(body.pin || \"\"),\n      opts: JSON.stringify({ track: opts.track !== false, mail: opts.mail === true, kw: opts.kw !== false })\n    });\n    if (Array.isArray(body.rejestr)) saveText_(folder, SALES, JSON.stringify(body.rejestr));\n    if (Array.isArray(body.sprzedaz)) saveText_(folder, SALES_MANUAL, JSON.stringify(body.sprzedaz));\n    if (typeof body.ks === \"string\") PropertiesService.getScriptProperties().setProperty(\"ks\", body.ks.replace(/[^A-Za-z0-9]/g, \"\").slice(0, 64));\n    let mailed = 0;\n    try { mailed = statusMails_(folder, body.csv, opts); } catch (err) {}\n    return reply_({ ok: true, count: body.count, updated: now, mailed: mailed });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n// Odczyt: ?action=info, ?action=latest&h=… (cała kopia, wymaga kodu), ?action=inpost&nr=… (status paczki InPost),\n// ?action=orders&h=… (zgłoszenia ze strony, wymaga kodu)\nfunction doGet(e) {\n  const p = (e && e.parameter) || {};\n  const props = PropertiesService.getScriptProperties();\n  const updated = Number(props.getProperty(\"updated\") || 0);\n  const count = Number(props.getProperty(\"count\") || 0);\n  if (p.action === \"info\") return reply_({ ok: true, app: \"SleschGPS\", version: 8, updated: updated, count: count });\n  if (p.action === \"inpost\") {\n    const nr = String(p.nr || \"\").replace(/[^0-9A-Za-z]/g, \"\").slice(0, 40);\n    if (!nr) return reply_({ ok: false, error: \"no_number\" });\n    const res = UrlFetchApp.fetch(\"https://api-shipx-pl.easypack24.net/v1/tracking/\" + encodeURIComponent(nr), { muteHttpExceptions: true });\n    let data = null;\n    try { data = JSON.parse(res.getContentText()); } catch (err) {}\n    return reply_({ ok: res.getResponseCode() === 200, code: res.getResponseCode(), data: data });\n  }\n  if (p.action === \"latest\") {\n    const who = auth_(p.h);\n    if (!who) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n    const it = folder_().getFilesByName(CURRENT);\n    const csv = it.hasNext() ? it.next().getBlob().getDataAsString(\"UTF-8\") : \"\";\n    return reply_({ ok: true, csv: csv, updated: updated, count: count, who: who, sprzedaz: json_(readText_(folder_(), SALES_MANUAL)) || [] });\n  }\n  if (p.action === \"orders\") {\n    if (!auth_(p.h)) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n    const sh = ordersSheet_();\n    const n = sh.getLastRow() - 1;\n    const rows = n > 0 ? sh.getRange(2, 1, n, ORDER_COLS.length).getValues() : [];\n    const list = rows.filter(r => r[0]).map(r => ({\n      id: String(r[0]), data: r[1] instanceof Date ? r[1].toISOString() : String(r[1]), status: String(r[2] || \"nowe\"),\n      klient: plain_(r[3]), telefon: plain_(r[4]), email: plain_(r[5]), urzadzenie: plain_(r[6]),\n      usterka: plain_(r[7]), dostarczenie: plain_(r[8]), uwagi: plain_(r[9]), kod: plain_(r[10]), zwrot: json_(r[11])\n    })).reverse().slice(0, 300);\n    return reply_({ ok: true, orders: list });\n  }\n  if (p.action === \"status\") return reply_(trackInfo_(String(p.kod || \"\")));\n  if (p.action === \"ksiegowa\") {\n    const ks = PropertiesService.getScriptProperties().getProperty(\"ks\") || \"\";\n    if (!ks || ks.length < 16 || String(p.k || \"\") !== ks) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n    return reply_({ ok: true, updated: updated, wpisy: json_(readText_(folder_(), SALES)) || [] });\n  }\n  return reply_({ ok: true, app: \"SleschGPS\", version: 8 });\n}\n\nfunction auth_(h) {\n  const pin = PropertiesService.getScriptProperties().getProperty(\"pin\") || \"\";\n  if (h && pin && h === pin) return \"pin\";\n  if (h && h === EMERGENCY) return \"emergency\";\n  return null;\n}\n\n// ---------- zgłoszenia ze strony ----------\nfunction newOrder_(b) {\n  if (b.web) return reply_({ ok: true }); // pułapka na roboty\n  const f = k => String(b[k] == null ? \"\" : b[k]).replace(/\\s+/g, \" \").trim();\n  const o = {\n    klient: f(\"klient\").slice(0, 80), telefon: f(\"telefon\").slice(0, 30), email: f(\"email\").slice(0, 120),\n    urzadzenie: f(\"urzadzenie\").slice(0, 120), usterka: String(b.usterka || \"\").trim().slice(0, 2000),\n    dostarczenie: f(\"dostarczenie\").slice(0, 60), uwagi: String(b.uwagi || \"\").trim().slice(0, 1000)\n  };\n  // dane do zwrotu (opcjonalnie): sposób, paczkomat, adres, telefon i e-mail do przesyłki\n  const z = b.zwrot && typeof b.zwrot === \"object\" ? b.zwrot : {};\n  const zf = k => String(z[k] == null ? \"\" : z[k]).replace(/\\s+/g, \" \").trim().slice(0, 120);\n  const zwrot = { sposob: zf(\"sposob\"), paczkomat: zf(\"paczkomat\").toUpperCase().slice(0, 20), ulica: zf(\"ulica\"), kod: zf(\"kod\").slice(0, 10),\n    miasto: zf(\"miasto\"), telefon: zf(\"telefon\").slice(0, 30), email: zf(\"email\") };\n  const hasZwrot = Object.keys(zwrot).some(k => zwrot[k]);\n  const zwrotText = hasZwrot ? zwrotText_(zwrot) : \"\";\n  if (!o.klient || o.telefon.replace(/\\D/g, \"\").length < 9 || !o.urzadzenie || !o.usterka || b.zgoda !== true) {\n    return reply_({ ok: false, error: \"missing\" });\n  }\n  const cache = CacheService.getScriptCache();\n  const hits = Number(cache.get(\"hits\") || 0);\n  if (hits >= MAX_PER_HOUR) return reply_({ ok: false, error: \"busy\" });\n  cache.put(\"hits\", String(hits + 1), 3600);\n\n  let id;\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    // krótki numer zgłoszenia po kolei: Z-1001, Z-1002, …\n    const props = PropertiesService.getScriptProperties();\n    const next = Math.max(1001, Number(props.getProperty(\"orderSeq\") || 1000) + 1);\n    props.setProperty(\"orderSeq\", String(next));\n    id = \"Z-\" + next;\n    ordersSheet_().appendRow([id, new Date(), \"nowe\", safe_(o.klient), safe_(o.telefon), safe_(o.email),\n      safe_(o.urzadzenie), safe_(o.usterka), safe_(o.dostarczenie), safe_(o.uwagi), \"\", hasZwrot ? JSON.stringify(zwrot) : \"\"]);\n  } finally {\n    lock.releaseLock();\n  }\n  try {\n    const okMail = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(o.email);\n    MailApp.sendEmail({\n      to: NOTIFY,\n      subject: \"Nowe zgłoszenie \" + id + \": \" + o.urzadzenie + \" – \" + o.klient,\n      body: \"Nowe zgłoszenie ze strony SleschGPS: \" + id + \"\\n\\n\" +\n        \"Klient: \" + o.klient + \"\\nTelefon: \" + o.telefon + \"\\nE-mail: \" + (o.email || \"—\") +\n        \"\\nUrządzenie: \" + o.urzadzenie + \"\\nDostarczenie: \" + (o.dostarczenie || \"—\") +\n        \"\\n\\nUsterka:\\n\" + o.usterka + (o.uwagi ? \"\\n\\nUwagi:\\n\" + o.uwagi : \"\") +\n        (zwrotText ? \"\\n\\nDane do zwrotu:\\n\" + zwrotText : \"\") +\n        \"\\n\\nZgłoszenie czeka w aplikacji SleschGPS Serwis → Zgłoszenia ze strony.\",\n      replyTo: okMail ? o.email : NOTIFY\n    });\n  } catch (err) {}\n  try {\n    if (/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(o.email)) {\n      MailApp.sendEmail({\n        to: o.email,\n        name: \"SleschGPS\",\n        replyTo: NOTIFY,\n        subject: \"SleschGPS – zgłoszenie \" + id + \" (\" + o.urzadzenie + \")\",\n        body: \"Dzień dobry \" + o.klient + \",\\n\\n\" +\n          \"dziękuję za zgłoszenie naprawy nawigacji \" + o.urzadzenie + \". Oddzwonię z wyceną najszybciej, jak się da.\\n\\n\" +\n          \"NUMER ZGŁOSZENIA: \" + id + \"\\nNapisz go na paczce albo na kartce w środku – dzięki temu od razu wiem, czyja to nawigacja.\\n\\n\" +\n          SHIPPING + \"\\n\\n\" +\n          \"Twoje zgłoszenie \" + id + \":\\nUsterka: \" + o.usterka + \"\\nTelefon: \" + o.telefon + \"\\n\" +\n          (zwrotText ? \"\\nDane do zwrotu naprawionej nawigacji:\\n\" + zwrotText + \"\\n\" : \"\") + \"\\n\" +\n          \"Pozdrawiam\\nBeniamin Dziura, SleschGPS\\ntel. 504 789 595 · sleschgsm@wp.pl\\nhttps://sleschgsm.github.io\"\n      });\n    }\n  } catch (err) {}\n  return reply_({ ok: true, id: id });\n}\n\nfunction setOrder_(b) {\n  if (!auth_(b.h)) { Utilities.sleep(1500); return reply_({ ok: false, error: \"auth\" }); }\n  if (ORDER_STATUSES.indexOf(b.status) < 0) return reply_({ ok: false, error: \"bad_status\" });\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    const sh = ordersSheet_();\n    const n = sh.getLastRow() - 1;\n    if (n < 1) return reply_({ ok: false, error: \"not_found\" });\n    const ids = sh.getRange(2, 1, n, 1).getValues();\n    for (let i = 0; i < ids.length; i++) {\n      if (String(ids[i][0]) === String(b.id)) {\n        sh.getRange(i + 2, 3).setValue(b.status);\n        if (b.kod != null) sh.getRange(i + 2, 11).setValue(safe_(String(b.kod).slice(0, 40)));\n        return reply_({ ok: true });\n      }\n    }\n    return reply_({ ok: false, error: \"not_found\" });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction ordersSheet_() {\n  const props = PropertiesService.getScriptProperties();\n  let ss = null;\n  const id = props.getProperty(\"ordersId\");\n  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (err) { ss = null; } }\n  if (!ss) {\n    ss = SpreadsheetApp.create(ORDERS);\n    try { DriveApp.getFileById(ss.getId()).moveTo(folder_()); } catch (err) {}\n    const sh = ss.getSheets()[0];\n    sh.setName(\"Zgłoszenia\");\n    sh.appendRow(ORDER_COLS);\n    sh.setFrozenRows(1);\n    sh.getRange(1, 1, 1, ORDER_COLS.length).setFontWeight(\"bold\");\n    props.setProperty(\"ordersId\", ss.getId());\n  }\n  const sh = ss.getSheets()[0];\n  // starszy arkusz: dopisz brakujące nagłówki nowych kolumn\n  if (sh.getLastColumn() < ORDER_COLS.length) {\n    sh.getRange(1, 1, 1, ORDER_COLS.length).setValues([ORDER_COLS]).setFontWeight(\"bold\");\n  }\n  return sh;\n}\n\nfunction zwrotText_(z) {\n  const lines = [];\n  if (z.sposob) lines.push(\"Sposób zwrotu: \" + z.sposob);\n  if (z.paczkomat) lines.push(\"Paczkomat: \" + z.paczkomat);\n  const adr = [z.ulica, [z.kod, z.miasto].filter(String).join(\" \")].filter(String).join(\", \");\n  if (adr) lines.push(\"Adres: \" + adr);\n  if (z.telefon) lines.push(\"Telefon do przesyłki: \" + z.telefon);\n  if (z.email) lines.push(\"E-mail do przesyłki: \" + z.email);\n  return lines.join(\"\\n\");\n}\nfunction plDate_(iso) { const m = String(iso || \"\").match(/^(\\d{4})-(\\d{2})-(\\d{2})/); return m ? m[3] + \".\" + m[2] + \".\" + m[1] : String(iso || \"\"); }\nfunction json_(v) { try { return v ? JSON.parse(String(v)) : null; } catch (err) { return null; } }\n\n// ---------- śledzenie naprawy przez klienta ----------\nconst ST_KEYS = { \"Przyjęte\": \"przyjete\", \"W naprawie\": \"naprawa\", \"Czeka na części\": \"czesci\", \"Gotowe\": \"gotowe\", \"Wydane\": \"wydane\", \"Wysłane\": \"wyslane\" };\nconst ST_TEXT = { przyjete: \"Przyjęte do naprawy\", naprawa: \"W naprawie\", czesci: \"Czeka na części\", gotowe: \"Naprawa gotowa\", wydane: \"Wydane klientowi\", wyslane: \"Wysłane do klienta\" };\nconst CARRIER_LINKS = {\n  \"InPost\": n => \"https://inpost.pl/sledzenie-przesylek?number=\" + n,\n  \"DPD\": n => \"https://tracktrace.dpd.com.pl/parcelDetails?p1=\" + n,\n  \"DHL\": n => \"https://sprawdz.dhl.com.pl/laststatus.aspx?NR1=\" + n,\n  \"Poczta Polska\": n => \"https://emonitoring.poczta-polska.pl/?numer=\" + n,\n  \"GLS\": n => \"https://gls-group.eu/PL/pl/sledzenie-paczek?match=\" + n,\n  \"UPS\": n => \"https://wwwapps.ups.com/WebTracking?loc=pl_PL&tracknum=\" + n\n};\nfunction opts_() {\n  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(\"opts\") || \"{}\"); } catch (err) { return {}; }\n}\nfunction parseCsv_(text) {\n  text = String(text || \"\").replace(/^\\uFEFF/, \"\");\n  const rows = []; let row = [], cell = \"\", q = false;\n  for (let i = 0; i < text.length; i++) {\n    const c = text[i];\n    if (q) { if (c === '\"') { if (text[i + 1] === '\"') { cell += '\"'; i++; } else q = false; } else cell += c; }\n    else if (c === '\"') q = true;\n    else if (c === \";\") { row.push(cell); cell = \"\"; }\n    else if (c === \"\\n\" || c === \"\\r\") { if (c === \"\\r\" && text[i + 1] === \"\\n\") i++; row.push(cell); rows.push(row); row = []; cell = \"\"; }\n    else cell += c;\n  }\n  if (cell || row.length) { row.push(cell); rows.push(row); }\n  const head = rows.shift() || [];\n  return rows.filter(r => r.some(x => String(x).trim())).map(r => { const o = {}; head.forEach((h, i) => o[String(h).trim()] = String(r[i] == null ? \"\" : r[i]).trim()); return o; });\n}\nfunction recordsFromCsv_(csv) {\n  return parseCsv_(csv).filter(r => r[\"Kod gwarancji\"]).map(r => ({\n    kod: r[\"Kod gwarancji\"], klient: r[\"Klient\"] || \"\", urzadzenie: r[\"Urządzenie\"] || \"\", status: ST_KEYS[r[\"Status\"]] || \"wydane\",\n    utworzono: r[\"Utworzono\"] || \"\", dataNaprawy: r[\"Data naprawy\"] || \"\", gwarancjaDo: r[\"Gwarancja do\"] || \"\",\n    kwota: r[\"Kwota (zł)\"] || \"\", przewoznik: r[\"Przewoźnik\"] || \"\", nrPrzesylki: r[\"Nr przesyłki\"] || \"\",\n    odbior: json_(r[\"Odbiór przesyłki\"]), email: r[\"E-mail\"] || \"\", powiadomienia: r[\"Powiadomienia\"] !== \"nie\"\n  }));\n}\nfunction currentCsv_() {\n  const it = folder_().getFilesByName(CURRENT);\n  return it.hasNext() ? it.next().getBlob().getDataAsString(\"UTF-8\") : \"\";\n}\nfunction trackLink_(r) { const f = CARRIER_LINKS[r.przewoznik]; return f && r.nrPrzesylki ? f(encodeURIComponent(r.nrPrzesylki)) : \"\"; }\nfunction trackInfo_(kod) {\n  kod = kod.trim().toUpperCase();\n  if (!/^SG-[A-Z0-9]{8}$/.test(kod)) return { ok: false, error: \"bad_code\" };\n  const o = opts_();\n  if (o.track === false) return { ok: false, error: \"off\" };\n  const cache = CacheService.getScriptCache(), ck = \"st_\" + kod + \"_\" + (PropertiesService.getScriptProperties().getProperty(\"updated\") || \"\");\n  const hit = cache.get(ck); if (hit) return JSON.parse(hit);\n  const r = recordsFromCsv_(currentCsv_()).find(x => x.kod === kod);\n  let out;\n  if (!r) out = { ok: false, error: \"not_found\" };\n  else {\n    const done = [\"gotowe\", \"wydane\", \"wyslane\"].indexOf(r.status) >= 0;\n    out = { ok: true, kod: r.kod, imie: (r.klient.split(/\\s+/)[0] || \"\"), urzadzenie: r.urzadzenie, status: r.status, statusText: ST_TEXT[r.status],\n      przyjeto: r.utworzono, dataNaprawy: done ? r.dataNaprawy : \"\", gwarancjaDo: done ? r.gwarancjaDo : \"\",\n      kwota: o.kw === false ? \"\" : r.kwota, przewoznik: r.status === \"wyslane\" ? r.przewoznik : \"\", nrPrzesylki: r.status === \"wyslane\" ? r.nrPrzesylki : \"\",\n      link: r.status === \"wyslane\" ? trackLink_(r) : \"\", odbior: r.status === \"wyslane\" && r.odbior ? r.odbior.stan || \"\" : \"\" };\n  }\n  try { cache.put(ck, JSON.stringify(out), 600); } catch (err) {}\n  return out;\n}\n\n// automatyczne e-maile do klientów po zmianie statusu (porównanie z poprzednią kopią)\nfunction statusMails_(folder, csv, opts) {\n  const recs = recordsFromCsv_(csv);\n  const it = folder.getFilesByName(STATES);\n  const file = it.hasNext() ? it.next() : null;\n  let prev = null;\n  if (file) { try { prev = JSON.parse(file.getBlob().getDataAsString(\"UTF-8\")); } catch (err) { prev = null; } }\n  const now = {}; recs.forEach(r => now[r.kod] = r.status);\n  let sent = 0;\n  if (prev && opts.mail === true) {\n    for (const r of recs) {\n      if (sent >= MAX_MAILS) break;\n      if (prev[r.kod] === r.status) continue;\n      if (!prev[r.kod] && r.status !== \"przyjete\") continue; // stare naprawy wczytane z pliku – bez maili\n      if (!r.powiadomienia || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(r.email)) continue;\n      try { MailApp.sendEmail(statusMail_(r, opts)); sent++; } catch (err) {}\n    }\n  }\n  const text = JSON.stringify(now);\n  if (file) file.setContent(text); else folder.createFile(STATES, text, MimeType.PLAIN_TEXT);\n  return sent;\n}\nfunction statusMail_(r, opts) {\n  const imie = r.klient.split(/\\s+/)[0] || \"\";\n  const dev = r.urzadzenie || \"nawigacja\";\n  const kw = r.kwota ? r.kwota + \" zł\" : \"\";\n  const lines = {\n    przyjete: \"przyjąłem do naprawy Twoje urządzenie: \" + dev + \". Numer zlecenia: \" + r.kod + \".\\nDam znać, gdy naprawa będzie gotowa.\",\n    naprawa: \"Twoje urządzenie \" + dev + \" jest właśnie w naprawie.\",\n    czesci: \"Naprawa urządzenia \" + dev + \" czeka na części. Dam znać, gdy dotrą i naprawa ruszy dalej.\",\n    gotowe: \"Twoje urządzenie \" + dev + \" jest naprawione i gotowe do odbioru.\" + (kw && opts.kw !== false ? \"\\nKoszt naprawy: \" + kw + \".\" : \"\"),\n    wydane: \"Dziękuję za skorzystanie z serwisu SleschGPS! Gwarancja na naprawę urządzenia \" + dev + \" jest ważna do \" + plDate_(r.gwarancjaDo) + \".\\n\\nBędę wdzięczny za krótką opinię w Google: \" + REVIEW,\n    wyslane: \"Twoje naprawione urządzenie \" + dev + \" zostało wysłane\" + (r.przewoznik ? \" (\" + r.przewoznik + \")\" : \"\") + \".\" +\n      (r.nrPrzesylki ? \"\\nNumer przesyłki: \" + r.nrPrzesylki : \"\") + (trackLink_(r) ? \"\\nŚledzenie paczki: \" + trackLink_(r) : \"\")\n  };\n  const link = opts.track !== false ? \"\\n\\nPostęp naprawy sprawdzisz tutaj: \" + TRACK + r.kod : \"\";\n  return {\n    to: r.email, name: \"SleschGPS\", replyTo: NOTIFY,\n    subject: \"SleschGPS – \" + ST_TEXT[r.status] + \" (\" + dev + \")\",\n    body: \"Dzień dobry\" + (imie ? \" \" + imie : \"\") + \",\\n\\n\" + (lines[r.status] || (\"Status naprawy: \" + ST_TEXT[r.status] + \".\")) + link +\n      \"\\n\\nW razie pytań zadzwoń: 504 789 595 albo odpisz na tego maila.\\n\\nPozdrawiam\\nBeniamin Dziura, SleschGPS\\nhttps://nawigacje-bilgoraj.pl\"\n  };\n}\n\n// arkusz nie wykona tekstu klienta jako formuły\nfunction safe_(v) { const s = String(v == null ? \"\" : v); return /^[=+\\-@]/.test(s) ? \"'\" + s : s; }\nfunction plain_(v) { return String(v == null ? \"\" : v); }\n\n// ---------- kopie zapasowe ----------\nfunction folder_() {\n  const it = DriveApp.getFoldersByName(FOLDER);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);\n}\n\nfunction saveText_(folder, name, text) {\n  const it = folder.getFilesByName(name);\n  if (it.hasNext()) it.next().setContent(text);\n  else folder.createFile(name, text, MimeType.PLAIN_TEXT);\n}\nfunction readText_(folder, name) {\n  const it = folder.getFilesByName(name);\n  return it.hasNext() ? it.next().getBlob().getDataAsString(\"UTF-8\") : \"\";\n}\n\nfunction save_(folder, name, text) {\n  const it = folder.getFilesByName(name);\n  if (it.hasNext()) it.next().setContent(text);\n  else folder.createFile(name, text, MimeType.CSV);\n}\n\nfunction cleanup_(folder) {\n  const daily = [];\n  const it = folder.getFiles();\n  while (it.hasNext()) {\n    const f = it.next();\n    if (/^SleschGPS-rejestr-\\d{4}-\\d{2}-\\d{2}\\.csv$/.test(f.getName())) daily.push(f);\n  }\n  daily.sort((a, b) => b.getName().localeCompare(a.getName()));\n  daily.slice(KEEP_DAYS).forEach(f => f.setTrashed(true));\n}\n\nfunction reply_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n";
   $("guide-code").textContent = GAS_SRC;
   let suppressBackup = false;
   let cloudUrl = "", cloudTimer = null, cloudBusy = false, cloudAgain = false;
@@ -2464,7 +2721,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     else cloudState("on", last ? "Połączono. Ostatnia kopia: " + last : "Połączono.");
   }
   async function sendBackup(){
-    const payload = JSON.stringify({ app: "SleschGPS", day: todayISO(), count: records.length, pin: pinHash || "", opts: { track: trkOpts.track, mail: trkOpts.mail, kw: trkOpts.kw }, csv: buildCSV(records) });
+    const payload = JSON.stringify({ app: "SleschGPS", day: todayISO(), count: records.length, pin: pinHash || "", opts: { track: trkOpts.track, mail: trkOpts.mail, kw: trkOpts.kw }, ks: ksToken || "", rejestr: saleEntries().map(saleOut), sprzedaz: manualSales, csv: buildCSV(records) });
     try {
       const r = await fetch(cloudUrl, { method: "POST", body: payload, redirect: "follow" });
       const j = await r.json();
@@ -2530,6 +2787,11 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
         const seenBefore = await getSeen();
         suppressBackup = true; let kept = 0;
         try { kept = await replaceAll(recs, seenBefore); } finally { setTimeout(() => { suppressBackup = false; }, 0); }
+        if (Array.isArray(j.sprzedaz)) {
+          const ids = new Set(j.sprzedaz.map(x => x.id));
+          const freshS = manualSales.filter(x => !ids.has(x.id) && (Date.parse(x.at) || 0) > seenBefore);
+          manualSales = j.sprzedaz.concat(freshS); await saveManual(false); kept += freshS.length;
+        }
         await store.setSetting("cloudSeen", String(j.updated || 0));
         await store.setSetting("cloudState", "");
         await store.setSetting("cloudLast", stamp(j.updated || Date.now()) + " (pobrano)");
@@ -2717,6 +2979,10 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const end = warrantyEnd(r);
     $("c-pk").innerHTML = pkHtml(r);
     $("c-wty").innerHTML = ["gotowe", "wydane", "wyslane"].includes(st) ? `<span class="pill ${active(r) ? "ok" : "bad"}">${active(r) ? "Gwarancja ważna do " + fmtDate(end) : "Gwarancja wygasła " + fmtDate(end)}</span>` : "";
+    { const se = saleEntries().find(e => e.kod === r.kod);
+      if (se) $("c-wty").innerHTML += `<div class="fieldhint" style="margin-top:8px">Rejestr sprzedaży: <b class="mono">${esc(se.nr)}</b> · <button type="button" class="linkbtn" data-sale="${esc(se.id)}">Otwórz wpis</button></div>`;
+      else if (SALE_DOCS.includes(r.dokument) && st === "wyslane" && r.sprzedaz && r.sprzedaz.usunieta) $("c-wty").innerHTML += `<div class="fieldhint" style="margin-top:8px">Usunięto z rejestru sprzedaży · <button type="button" class="linkbtn" data-sale-restore="1">Dodaj z powrotem</button></div>`;
+      else if (SALE_DOCS.includes(r.dokument) && st !== "wyslane") $("c-wty").innerHTML += `<div class="fieldhint" style="margin-top:8px">Trafi do rejestru sprzedaży po kliknięciu statusu „Wysłane”.</div>`; }
     const hist = clientHistory(r.telefon, r.kod);
     $("c-client").innerHTML = `<div style="font-weight:600;font-size:16px">${esc(r.klient)}</div>
       <div><span class="mono">${esc(r.telefon)}</span> <button class="copy" id="c-copy" type="button">Kopiuj numer</button></div>
@@ -2787,7 +3053,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const setMsg = t => { $("c-msg").textContent = t; };
   async function updateCurrent(patch, highlight){
     if (!current || !store) return;
-    const r = { ...current, ...patch };
+    const r = ensureSale({ ...current, ...patch });
     try { await store.put(r); } catch { setMsg("Nie udało się zapisać zmiany."); return; }
     openCard(r, highlight);
   }
@@ -3424,6 +3690,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!$("viewer").hidden) { closeViewer(); return true; }
     if (!$("lock").hidden) { closeLock(); return true; }
     if (!$("guide").hidden) { $("guide").hidden = true; return true; }
+    if (!$("sale-sheet").hidden) { closeSale(); return true; }
     if (!$("sheet").hidden) { closeCard(); return true; }
     if (tabStack.length) { tabBack = true; try { show(tabStack.pop()); if (view === "list") renderList(); if (view === "orders") renderOrders(); } finally { tabBack = false; } return true; }
     return false;
@@ -3452,6 +3719,9 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     for (const m of MSGS) { try { const t = await store.getSetting(m[2]); if (t) tpls[m[0]] = t; } catch {} }
     loadTplEditor();
     try { cennik = JSON.parse((await store.getSetting("cennik")) || "[]"); } catch { cennik = []; }
+    try { manualSales = JSON.parse((await store.getSetting("sprzedaz")) || "[]"); } catch { manualSales = []; }
+    try { ksToken = (await store.getSetting("ks")) || ""; } catch {}
+    renderKs();
     for (const k of Object.keys(trkOpts)) { try { const v = await store.getSetting("trk-" + k); if (v === "0" || v === "1") trkOpts[k] = v === "1"; } catch {} }
     renderTrk();
     try { labelSize = (await store.getSetting("labelSize")) || "40x30"; labelFmt = (await store.getSetting("labelFmt")) || "png"; } catch {}
@@ -3468,7 +3738,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     }
     let first = true, lastCsv = null;
     store.subscribe(a => {
-      records = a; renderList();
+      records = a; renderList(); if (view === "sales") renderSales();
       if (current && !$("sheet").hidden) { const fresh = a.find(x => x.kod === current.kod); if (fresh && JSON.stringify(fresh) !== JSON.stringify(current)) openCard(fresh); }
       const csv = buildCSV(a);
       if (first) {
