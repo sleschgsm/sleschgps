@@ -119,8 +119,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 4px}
 #print-area{display:none}
 @media print{
-  @page{size:A4 landscape;margin:10mm}
+  @page{size:A4 landscape;margin:0}
   html,body{background:#fff!important;color:#000!important}
+  #print-area{padding:10mm 10mm}
   :root{padding:0!important}
   body > *:not(#print-area){display:none!important}
   #print-area{display:block!important;font:10.5px/1.35 Arial,Helvetica,sans-serif;color:#000}
@@ -702,7 +703,8 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label>Data sprzedaży<input id="sl-data" type="date" required></label>
       <label>Stawka ryczałtu<select id="sl-stawka"></select></label>
       <label class="full sl-man" id="sl-pick-box" hidden>Wybierz z listy asortymentu<select id="sl-pick"></select></label>
-      <label class="full sl-man">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist></label>
+      <label class="full" id="sl-opis-box">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist>
+        <span class="chips" id="sl-opis-quick" hidden><button class="chip" type="button" data-q="svc">Usługa serwisowa</button><button class="chip" type="button" data-q="dev">Nazwa urządzenia</button></span></label>
       <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
       <label>Płatność<select id="sl-plat"><option value="" id="sl-plat-none">— nie wybrano —</option><option value="gotowka" id="sl-plat-cash">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option></select></label>
       <label class="sl-man">Dokument<select id="sl-dok"><option value="prywatny">Klient prywatny</option><option value="ksef">Faktura KSeF</option></select></label>
@@ -2000,6 +2002,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   const SALE_DOCS = ["ksef", "prywatny"];
   const RATES = [17, 15, 14, 12.5, 12, 10, 8.5, 5.5, 3, 2];
   const RATE_REPAIR = 8.5, RATE_GOODS = 3;
+  const SVC_NAME = "Usługa serwisowa";
   const rateTxt = v => String(v).replace(".", ",") + "%";
   const payTxt = k => k === "przelew" ? "Wpłata na konto" : (PAY[k] || "");
   function ensureSale(r){
@@ -2481,7 +2484,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   function saleEntries(){
     const list = records.filter(r => r.sprzedaz && !r.sprzedaz.usunieta && SALE_DOCS.includes(r.dokument)).map(r => ({
       id: "n:" + r.kod, zrodlo: "naprawa", kod: r.kod, data: r.sprzedaz.data, at: r.sprzedaz.at || "", klient: r.klient || "", telefon: r.telefon || "", email: r.email || "",
-      opis: "Naprawa " + (r.urzadzenie || "nawigacji") + (snAll(r) ? " (nr ser. " + snAll(r) + ")" : ""), kwota: noKw(r) ? null : Number(r.kwota),
+      opis: r.sprzedaz.opis || SVC_NAME, kwota: noKw(r) ? null : Number(r.kwota),
       stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || "", platnosc: r.platnosc || ""
     })).concat(manualSales.map(m => ({ id: "r:" + m.id, zrodlo: "reczna", kod: "", data: m.data, at: m.at || "", klient: m.klient || "", telefon: m.telefon || "", email: m.email || "",
       opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "" })));
@@ -2531,11 +2534,14 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const man = !en || en.zrodlo === "reczna";
     document.querySelectorAll(".sl-man").forEach(el => el.hidden = !man);
     $("sale-title").textContent = en ? en.nr : "Nowa sprzedaż";
+    saleDev = en && !man ? ((records.find(x => x.kod === en.kod) || {}).urzadzenie || "") : "";
     $("sale-src").hidden = man;
-    if (!man) $("sale-src").innerHTML = `<span class="lbl">Wpis z rejestru napraw · ${esc(DOCS[en.dokument] || "")}</span><b>${esc(en.klient)}</b><span>${esc(en.opis)}</span><span>${esc(en.telefon)}${en.email ? " · " + esc(en.email) : ""}</span><span class="big">${en.kwota == null ? "brak kwoty – wpisz ją na karcie naprawy" : zl(en.kwota)}</span><button type="button" class="linkbtn" style="justify-self:start" id="sale-open-rep">Otwórz naprawę</button>`;
+    if (!man) $("sale-src").innerHTML = `<span class="lbl">Wpis z rejestru napraw · ${esc(DOCS[en.dokument] || "")}</span><b>${esc(en.klient)}</b><span>${esc(((records.find(x => x.kod === en.kod) || {}).urzadzenie) || "")}</span><span>${esc(en.telefon)}${en.email ? " · " + esc(en.email) : ""}</span><span class="big">${en.kwota == null ? "brak kwoty – wpisz ją na karcie naprawy" : zl(en.kwota)}</span><button type="button" class="linkbtn" style="justify-self:start" id="sale-open-rep">Otwórz naprawę</button>`;
     $("sl-data").value = en ? en.data : todayISO();
     $("sl-stawka").value = String(en ? en.stawka : RATE_GOODS);
-    $("sl-opis").value = en && man ? en.opis : ""; $("sl-kwota").value = en && man && en.kwota != null ? String(en.kwota).replace(".", ",") : "";
+    $("sl-opis").value = en ? en.opis : "";
+    $("sl-opis-quick").hidden = man;
+    $("sl-opis").placeholder = man ? "np. uchwyt do TomTom GO, ładowarka samochodowa" : SVC_NAME; $("sl-kwota").value = en && man && en.kwota != null ? String(en.kwota).replace(".", ",") : "";
     $("sl-dok").value = en && man ? en.dokument : "prywatny";
     $("sl-klient").value = en && man ? en.klient : ""; $("sl-tel").value = en && man ? en.telefon : ""; $("sl-email").value = en && man ? en.email : "";
     $("sl-note").value = en ? en.notatka : "";
@@ -2549,6 +2555,11 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if ($("sale-open-rep")) $("sale-open-rep").onclick = () => { const r = records.find(x => x.kod === en.kod); closeSale(); if (r) openCard(r); };
     if (!en) setTimeout(() => $("sl-opis").focus(), 60);
   }
+  let saleDev = "";
+  $("sl-opis-quick").addEventListener("click", e => {
+    const b = e.target.closest("[data-q]"); if (!b) return;
+    $("sl-opis").value = b.dataset.q === "dev" ? (saleDev ? "Naprawa " + saleDev : "Naprawa nawigacji") : SVC_NAME;
+  });
   function closeSale(){ $("sale-sheet").hidden = true; saleEdit = null; }
   $("sale-close").onclick = $("sale-cancel").onclick = closeSale;
   $("sale-sheet").addEventListener("click", e => { if (e.target.id === "sale-sheet") closeSale(); });
@@ -2559,7 +2570,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!data) { m.textContent = "Podaj datę sprzedaży."; return; }
     if (saleEdit && saleEdit.zrodlo === "naprawa") {
       const r = records.find(x => x.kod === saleEdit.kod); if (!r) return;
-      await store.put({ ...r, platnosc: $("sl-plat").value, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note } });
+      const op = $("sl-opis").value.trim();
+      await store.put({ ...r, platnosc: $("sl-plat").value, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note, opis: op && op !== SVC_NAME ? op : "" } });
     } else {
       const kw = parseKwota($("sl-kwota").value), opis = $("sl-opis").value.trim();
       if (!opis) { m.textContent = "Wpisz, co zostało sprzedane."; $("sl-opis").focus(); return; }
@@ -2625,7 +2637,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   });
   $("as-list").addEventListener("click", async e => { const b = e.target.closest("[data-aid]"); if (!b) return; asort = asort.filter(a => a.id !== b.dataset.aid); await saveAsort(); renderAsort(); });
   function fillPick(){
-    $("sl-pick-box").hidden = !asort.length || $("sl-opis").closest("label").hidden;
+    $("sl-pick-box").hidden = !asort.length || !$("sl-opis-quick").hidden;
     $("sl-pick").innerHTML = `<option value="">— rozwiń i wybierz —</option>` + asort.map(a => `<option value="${esc(a.id)}">${esc(a.nazwa)}${a.cena != null ? " — " + zl(a.cena) : ""}</option>`).join("");
     const seen = new Set(), names = [];
     asort.map(a => a.nazwa).concat(manualSales.slice().reverse().map(m => m.opis)).forEach(n => { const k = String(n || "").trim(); if (k && !seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); names.push(k); } });
