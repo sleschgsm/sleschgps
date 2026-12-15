@@ -412,7 +412,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       </div>
     </div>
     <div class="filters" id="filters"></div>
-    <div class="search"><input id="q" type="search" placeholder="Szukaj: nazwisko, telefon, nr seryjny, kod"><button class="iconbtn" id="q-scan" type="button" hidden aria-label="Skanuj kod z karty gwarancyjnej" title="Skanuj kod z karty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/><path d="M13 7h4v4M7 13v4h4"/></svg></button></div>
+    <div class="search"><input id="q" type="search" placeholder="Szukaj: nazwisko, telefon, nr seryjny, kod"><button class="iconbtn" id="q-scan" type="button" hidden aria-label="Skanuj kod z karty gwarancyjnej albo etykiety paczki" title="Skanuj kod z karty albo etykiety paczki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="13" width="4" height="4"/><path d="M13 7h4v4M7 13v4h4"/></svg></button></div>
     <span class="msg" id="q-msg"></span>
     <div class="msg" id="list-msg"></div>
     <div class="list" id="list"></div>
@@ -628,6 +628,14 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="card-top">
       <div><div class="eyebrow">Zlecenie serwisowe</div><div class="code" id="c-code"></div></div>
       <button class="x" id="c-close" aria-label="Zamknij">×</button>
+    </div>
+    <div class="newbox" id="c-ship" hidden>
+      <b>Paczka <span class="mono" id="c-ship-nr"></span></b>
+      <p id="c-ship-t"></p>
+      <div class="actions">
+        <button class="btn primary" id="c-ship-ok" type="button">✓ Oznacz jako wysłane</button>
+        <button class="btn" id="c-ship-x" type="button">Nie teraz</button>
+      </div>
     </div>
     <div class="newbox" id="c-new" hidden>
       <b>✓ Przyjęcie zapisane</b>
@@ -3216,7 +3224,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const canSave = !!(store && store.canSave);
     ["c-intake", "c-pdf", "c-card", "c-label", "c-label-png", "c-qrpng"].forEach(id => $(id).hidden = !canSave);
     $("c-label").textContent = `Naklejka z QR (PDF ${labelMM().w}×${labelMM().h} mm)`; $("c-label-png").textContent = `Naklejka z QR (PNG ${labelMM().w}×${labelMM().h} mm)`;
-    if (!same) { disarm(); setMsg(""); $("c-new").hidden = true; $("c-note").value = r.notatki || ""; $("c-note-msg").textContent = ""; }
+    if (!same) { disarm(); setMsg(""); $("c-new").hidden = true; $("c-ship").hidden = true; $("c-note").value = r.notatki || ""; $("c-note-msg").textContent = ""; }
     $("sheet").hidden = false;
     $("card").scrollTop = scroll;
     if (hl && !same && !noScroll) setTimeout(() => { const el = $("c-msgs").querySelector(".pulse"); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
@@ -3840,13 +3848,34 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   $("scan").onclick = () => startScan(useSerial, $("scan-msg"));
 
   // warranty / job lookup in register
+  // scanned shipping label -> find the repair with this tracking number
+  const normTrk = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  function findByTracking(raw){
+    const cands = [normTrk(raw), normTrk(extractTracking(raw).nr)].filter(x => x.length >= 8);
+    if (!cands.length) return null;
+    const withNr = records.filter(r => normTrk(r.nrPrzesylki).length >= 8);
+    const exact = withNr.filter(r => cands.includes(normTrk(r.nrPrzesylki)));
+    const loose = exact.length ? exact : withNr.filter(r => { const n = normTrk(r.nrPrzesylki); return n.length >= 10 && cands.some(c => c.includes(n) || (c.length >= 10 && n.includes(c))); });
+    if (!loose.length) return null;
+    return loose.sort((a, b) => (stOf(a) === "wyslane") - (stOf(b) === "wyslane") || (b.utworzono || "").localeCompare(a.utworzono || ""))[0];
+  }
+  function showShip(r){
+    $("c-ship-nr").textContent = r.nrPrzesylki + ((carrier(r.przewoznik) || [])[1] ? " · " + carrier(r.przewoznik)[1] : "");
+    const sent = stOf(r) === "wyslane";
+    $("c-ship-t").textContent = sent ? "Ta paczka jest już oznaczona jako wysłana." : `${r.klient}${r.urzadzenie ? " · " + r.urzadzenie : ""}. Stuknij, żeby zmienić status na „Wysłane”.`;
+    $("c-ship-ok").hidden = sent; $("c-ship-x").textContent = sent ? "Zamknij" : "Nie teraz";
+    $("c-ship").hidden = false; $("card").scrollTop = 0;
+  }
+  $("c-ship-ok").onclick = async () => { if (!current) return; await updateCurrent({ status: "wyslane" }, "przesylka"); $("c-ship").hidden = true; setMsg("Status zmieniony na „Wysłane”."); $("card").scrollTop = 0; };
+  $("c-ship-x").onclick = () => { $("c-ship").hidden = true; };
   function lookupCode(raw){
     const t = String(raw || "").toUpperCase(), m = t.match(/SG-[A-Z0-9]{8}/);
     if (!m && /Z-?\d{3,}/.test(t)) { scanOrder(t); return; }
+    if (!m) { const tr = findByTracking(raw); if (tr) { $("q-msg").textContent = ""; openCard(tr); showShip(tr); try { navigator.vibrate?.(80); } catch {} return; } }
     const r = m && records.find(x => x.kod === m[0]);
     if (r) { $("q-msg").textContent = ""; openCard(r); try { navigator.vibrate?.(80); } catch {} return; }
     $("q").value = m ? m[0] : t.trim().slice(0, 40); renderList();
-    $("q-msg").textContent = m ? `Nie ma w rejestrze naprawy ${m[0]}.` : "To nie jest kod z karty SleschGPS — wpisałem odczytany tekst w wyszukiwarkę.";
+    $("q-msg").textContent = m ? `Nie ma w rejestrze naprawy ${m[0]}.` : "Nie znalazłem naprawy z tym kodem ani numerem przesyłki — wpisałem odczytany tekst w wyszukiwarkę.";
   }
   $("q-scan").onclick = () => startScan(lookupCode, $("q-msg"));
   initScanner();
