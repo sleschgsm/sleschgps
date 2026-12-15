@@ -457,6 +457,19 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     </div>
   </section>
   <section class="panel">
+    <h2>Licencje zegarka – sprzedaż online</h2>
+    <p class="hint">Zakupy licencji „Odpowiedz głosem” ze strony zegarek.nawigacje-bilgoraj.pl same trafiają do rejestru sprzedaży (Klient prywatny, ryczałt 12%). Kwoty w EUR i USD program przelicza na złotówki po średnim kursie NBP z ostatniego dnia roboczego przed dniem sprzedaży, a kurs zapisuje w notatce wpisu.</p>
+    <div class="status" id="lic-status"><span class="dot"></span><span id="lic-status-t"></span></div>
+    <div class="grid">
+      <label class="full">Adres<input id="lic-url" type="url" inputmode="url" autocomplete="off"></label>
+      <label class="full">Klucz dostępu<input id="lic-key" type="password" autocomplete="off" placeholder="klucz REJESTR_KEY z serwera licencji"></label>
+    </div>
+    <div class="optrow"><span class="t"><b>Pobieraj zakupy licencji</b><span>Sprawdza nowe zakupy przy otwarciu programu i co 10 minut.</span></span><button class="sw" type="button" role="switch" id="lic-on" aria-label="Pobieraj zakupy licencji"></button></div>
+    <div class="optrow"><span class="t"><b>Dopisuj też zakupy testowe (sandbox)</b><span>Tylko do sprawdzenia działania. W normalnej pracy wyłączone.</span></span><button class="sw" type="button" role="switch" id="lic-sb" aria-label="Zakupy testowe"></button></div>
+    <div class="actions"><button class="btn primary" id="lic-save" type="button">Zapisz i sprawdź teraz</button></div>
+    <span class="msg" id="lic-msg"></span>
+  </section>
+  <section class="panel">
     <h2>Asortyment do wyboru</h2>
     <p class="hint">Najczęściej sprzedawane rzeczy. Przy „+ Dodaj sprzedaż” wybierzesz je z listy, a nazwa, cena i stawka wpiszą się same. Przy wpisywaniu nazwy program podpowiada też to, co sprzedawałeś wcześniej.</p>
     <div class="plist" id="as-list"></div>
@@ -706,7 +719,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label class="full" id="sl-opis-box">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist>
         <span class="chips" id="sl-opis-quick" hidden><button class="chip" type="button" data-q="svc">Usługa serwisowa</button><button class="chip" type="button" data-q="dev">Nazwa urządzenia</button></span></label>
       <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
-      <label>Płatność<select id="sl-plat"><option value="" id="sl-plat-none">— nie wybrano —</option><option value="gotowka" id="sl-plat-cash">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option></select></label>
+      <label>Płatność<select id="sl-plat"><option value="" id="sl-plat-none">— nie wybrano —</option><option value="gotowka" id="sl-plat-cash">Gotówka</option><option value="przelew">Wpłata na konto (przelew)</option><option value="blik">BLIK</option><option value="karta">Karta</option><option value="paypal">PayPal</option></select></label>
       <label class="sl-man">Dokument<select id="sl-dok"><option value="prywatny">Klient prywatny</option><option value="ksef">Faktura KSeF</option></select></label>
       <label class="full sl-man">Imię i nazwisko klienta<input id="sl-klient"></label>
       <label class="sl-man">Telefon<input id="sl-tel" type="tel" inputmode="tel"></label>
@@ -1996,7 +2009,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     ["status","Status"],["akcesoria","Akcesoria"],["usterka","Usterka"],["platnosc","Płatność"],["dokument","Dokument"],["przewoznik","Przewoźnik"],["nrPrzesylki","Nr przesyłki"],["wiadomosci","Wiadomości"],["odbior","Odbiór przesyłki"],["zgloszenie","Nr zgłoszenia"],["nrSeryjneDod","Dodatkowe nr seryjne"],["notatki","Notatki"],["email","E-mail"],["powiadomienia","Powiadomienia"],["zwrot","Dane do zwrotu"],["sprzedaz","Rejestr sprzedaży"]];
   const STATUSES = [["przyjete","Przyjęte"],["naprawa","W naprawie"],["czesci","Czeka na części"],["gotowe","Gotowe"],["wydane","Wydane"],["wyslane","Wysłane"]];
   const ACCESSORIES = ["Urządzenie","Uchwyt","Kabel","Ładowarka","Karta pamięci","Etui","Pudełko"];
-  const PAY = { gotowka: "Gotówka", blik: "BLIK", przelew: "Przelew", karta: "Karta" };
+  const PAY = { gotowka: "Gotówka", blik: "BLIK", przelew: "Przelew", karta: "Karta", paypal: "PayPal" };
   const DOCS = { paragon: "Paragon", faktura: "Faktura", brak: "Bez dokumentu", ksef: "Faktura KSeF", prywatny: "Klient prywatny" };
   // sales register: repairs with these documents enter it when marked "Wysłane"
   const SALE_DOCS = ["ksef", "prywatny"];
@@ -2152,7 +2165,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   $("tab-orders").onclick = () => { if (view === "orders") { show("list"); return; } show("orders"); renderOrders(); loadOrders(); };
   $("tab-new").onclick = () => show("new");
   $("tab-list").onclick = () => show("list");
-  $("tab-sales").onclick = () => { show("sales"); renderSales(); };
+  $("tab-sales").onclick = () => { show("sales"); renderSales(); syncLic(false); };
 
   // ---------- form ----------
   $("f-acc").innerHTML = ACCESSORIES.map(a => `<button type="button" class="tg" aria-pressed="false" data-acc="${esc(a)}">${esc(a)}</button>`).join("");
@@ -2487,7 +2500,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       opis: r.sprzedaz.opis || SVC_NAME, kwota: noKw(r) ? null : Number(r.kwota),
       stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || "", platnosc: r.platnosc || ""
     })).concat(manualSales.map(m => ({ id: "r:" + m.id, zrodlo: "reczna", kod: "", data: m.data, at: m.at || "", klient: m.klient || "", telefon: m.telefon || "", email: m.email || "",
-      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "" })));
+      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "", lic: m.zrodlo === "licencja" })));
     list.sort((a, b) => (a.data || "").localeCompare(b.data || "") || (a.at || "").localeCompare(b.at || ""));
     const cnt = {};
     list.forEach(e => { const k = (e.data || "").slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; const [y, m] = k.split("-"); e.lp = cnt[k]; e.nr = `PL/${cnt[k]}/NV/${m}/${y}`; });
@@ -2512,7 +2525,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
         <span class="nr">${esc(e.nr)}</span><span class="amt${e.kwota == null ? " tbd" : ""}">${e.kwota == null ? "brak kwoty" : zl(e.kwota)}</span>
         <span class="who">${esc(e.klient || "—")}</span>
         <span class="meta">${fmtDate(e.data)}${e.telefon ? " · " + esc(e.telefon) : ""}${e.email ? " · " + esc(e.email) : ""}<br>${esc(e.opis || "—")}</span>
-        <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.platnosc ? `<span class="tag${e.platnosc === "przelew" ? " bank" : ""}">${esc(payTxt(e.platnosc))}</span>` : ""}${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : `<span class="tag">sprzedaż</span>`}</span>
+        <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.platnosc ? `<span class="tag${e.platnosc === "przelew" ? " bank" : ""}">${esc(payTxt(e.platnosc))}</span>` : ""}${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : e.lic ? `<span class="tag">licencja online</span>` : `<span class="tag">sprzedaż</span>`}</span>
         ${e.notatka ? `<span class="note">Notatka: ${esc(e.notatka)}</span>` : ""}
       </button>`).join("") : `<div class="empty"><strong>Brak wpisów w tym miesiącu</strong><span>Naprawa z dokumentem „Faktura KSeF” lub „Klient prywatny” pojawi się tu po kliknięciu statusu „Wysłane”. Sprzedaż towaru dodasz przyciskiem „+ Dodaj sprzedaż”.</span></div>`;
     $("sl-rates").innerHTML = sum.rows.length ? `<div class="tablewrap"><table class="ratetab"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td>${zl(r.przychod)}</td><td>${zl(r.podatek)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Razem</td><td>${zl(sum.przychod)}</td><td>${zl(sum.podatek)}</td></tr></tfoot></table></div>` : "";
@@ -2547,7 +2560,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("sl-note").value = en ? en.notatka : "";
     $("sl-plat-cash").hidden = $("sl-plat-none").hidden = man;
     $("sl-plat-cash").disabled = $("sl-plat-none").disabled = man;
-    $("sl-plat").value = man ? (en && ["przelew", "blik", "karta"].includes(en.platnosc) ? en.platnosc : "przelew") : (en.platnosc || "");
+    $("sl-plat").value = man ? (en && ["przelew", "blik", "karta", "paypal"].includes(en.platnosc) ? en.platnosc : "przelew") : (en.platnosc || "");
     fillPick();
     $("sale-del").hidden = !en; $("sale-del").textContent = "Usuń z rejestru"; $("sale-del").classList.remove("armed");
     $("sale-msg").textContent = "";
@@ -2653,6 +2666,78 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (a) { if (a.cena != null && !$("sl-kwota").value) $("sl-kwota").value = String(a.cena).replace(".", ","); $("sl-stawka").value = String(a.stawka); }
     else if (m) { if (!$("sl-kwota").value) $("sl-kwota").value = String(m.kwota).replace(".", ","); $("sl-stawka").value = String(m.stawka); }
   });
+
+  // ---------- watch licence purchases (zegarek.nawigacje-bilgoraj.pl) -> sales register ----------
+  const LIC_DEFAULT_URL = "https://zegarek.nawigacje-bilgoraj.pl/api/rejestr";
+  const LIC_NAME = "Licencja Odpowiedz głosem", RATE_LIC = 12;
+  const LIC_PAY = { paypal: "paypal", card: "karta", karta: "karta", blik: "blik" };
+  let lic = { url: LIC_DEFAULT_URL, key: "", on: false, sandbox: false, od: "", last: "", done: [] }, licBusy = false;
+  const licSave = async () => { try { await store.setSetting("licencje", JSON.stringify(lic)); } catch {} };
+  const warsawDay = iso => { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date(iso)); } catch { return String(iso).slice(0, 10); } };
+  const addDays = (d, n) => { const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  // NBP table A mid rate from the last business day before the sale day
+  async function nbpRate(cur, day){
+    const end = addDays(day, -1), start = addDays(day, -12);
+    const r = await fetch(`https://api.nbp.pl/api/exchangerates/rates/a/${cur.toLowerCase()}/${start}/${end}/?format=json`, { headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error("nbp");
+    const j = await r.json(); const x = j.rates && j.rates[j.rates.length - 1];
+    if (!x || !x.mid) throw new Error("nbp");
+    return { kurs: Number(x.mid), tabela: x.no, dataKursu: x.effectiveDate };
+  }
+  function renderLic(msg){
+    $("lic-url").value = lic.url || LIC_DEFAULT_URL; $("lic-key").value = lic.key || "";
+    $("lic-on").setAttribute("aria-checked", String(!!lic.on)); $("lic-sb").setAttribute("aria-checked", String(!!lic.sandbox));
+    const ok = lic.on && lic.key;
+    $("lic-status").className = "status " + (ok ? (lic.err ? "err" : "on") : "warn");
+    $("lic-status-t").textContent = !lic.on ? "Pobieranie wyłączone." : !lic.key ? "Wpisz klucz dostępu." : lic.err ? lic.err : (lic.last ? "Włączone. Ostatnie sprawdzenie: " + stamp(Date.parse(lic.last)) : "Włączone.");
+    if (msg !== undefined) $("lic-msg").textContent = msg;
+  }
+  async function syncLic(manual){
+    if (licBusy || !store || !lic.on || !lic.key) return; licBusy = true;
+    let added = 0, waiting = 0;
+    try {
+      const u = new URL(lic.url || LIC_DEFAULT_URL); u.searchParams.set("k", lic.key); if (lic.od) u.searchParams.set("od", lic.od);
+      const r = await fetch(u.toString(), { headers: { Accept: "application/json" } });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) { lic.err = r.status === 401 || (j && j.error === "auth") ? "Serwer licencji nie przyjął klucza. Sprawdź klucz." : "Serwer licencji zwrócił błąd. Spróbuję później."; await licSave(); renderLic(manual ? "" : undefined); return; }
+      lic.err = "";
+      const done = new Set(lic.done || []);
+      for (const z of (j.zamowienia || [])) {
+        const id = String(z.id || ""); if (!id || done.has(id)) continue;
+        if (z.zwrot) continue;
+        if (z.sandbox && !lic.sandbox) continue;
+        const day = warsawDay(z.data || z.at || new Date().toISOString());
+        const cur = String(z.waluta || "PLN").toUpperCase(), amt = Number(String(z.kwota).replace(",", "."));
+        if (!isFinite(amt) || amt <= 0) continue;
+        let pln = amt, note = "";
+        if (cur !== "PLN") {
+          let fx = z.kursNBP ? { kurs: Number(z.kursNBP), tabela: z.tabelaNBP || "", dataKursu: z.dataKursu || "" } : null;
+          if (!fx) { try { fx = await nbpRate(cur, day); } catch { waiting++; continue; } }
+          pln = Math.round(amt * fx.kurs * 100) / 100;
+          note = `${String(amt.toFixed(2)).replace(".", ",")} ${cur} × ${String(fx.kurs).replace(".", ",")} (kurs średni NBP, tabela ${fx.tabela} z ${fmtDate(fx.dataKursu)})`;
+        }
+        note = [note, "PayPal: " + id, z.sandbox ? "TEST (sandbox)" : "", z.kod ? "zegarek " + z.kod : ""].filter(Boolean).join(" · ");
+        manualSales.push({ id: uid(), at: z.data || new Date().toISOString(), data: day, opis: z.produkt || LIC_NAME, kwota: pln, stawka: RATE_LIC, dokument: "prywatny",
+          platnosc: LIC_PAY[String(z.metoda || "").toLowerCase()] || "paypal", klient: z.klient || "", telefon: "", email: z.email || "", notatka: note,
+          zrodlo: "licencja", ext: id, waluta: cur, kwotaOrg: amt });
+        done.add(id); added++;
+      }
+      lic.done = [...done].slice(-2000); lic.last = new Date().toISOString();
+      if (added) await saveManual();
+      await licSave();
+      if (view === "sales") renderSales();
+      renderLic(manual ? (added ? `Dopisano ${added} ${added === 1 ? "zakup licencji" : "zakupy licencji"} do rejestru sprzedaży.` : "Brak nowych zakupów.") + (waiting ? ` ${waiting} czeka na kurs NBP — spróbuję ponownie.` : "") : undefined);
+    } catch { lic.err = "Nie udało się połączyć z serwerem licencji. Spróbuję później."; renderLic(manual ? "" : undefined); }
+    finally { licBusy = false; }
+  }
+  $("lic-on").onclick = () => { lic.on = !lic.on; if (lic.on && !lic.od) lic.od = addDays(todayISO(), -1); licSave(); renderLic(""); if (lic.on) syncLic(true); };
+  $("lic-sb").onclick = () => { lic.sandbox = !lic.sandbox; licSave(); renderLic(""); };
+  $("lic-save").onclick = async () => {
+    lic.url = $("lic-url").value.trim() || LIC_DEFAULT_URL; lic.key = $("lic-key").value.trim();
+    if (!lic.key) { renderLic("Wpisz klucz dostępu."); return; }
+    if (!lic.on) { lic.on = true; if (!lic.od) lic.od = addDays(todayISO(), -1); }
+    await licSave(); renderLic("Sprawdzam…"); await syncLic(true);
+  };
 
   // link for the accountant
   function renderKs(){
@@ -3795,6 +3880,10 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     try { ksToken = (await store.getSetting("ks")) || ""; } catch {}
     try { asort = JSON.parse((await store.getSetting("asortyment")) || "[]"); } catch { asort = []; }
     renderAsort();
+    try { lic = { ...lic, ...JSON.parse((await store.getSetting("licencje")) || "{}") }; } catch {}
+    renderLic();
+    setTimeout(() => syncLic(false), 3000);
+    setInterval(() => { if (!document.hidden) syncLic(false); }, 10 * 60000);
     renderKs();
     for (const k of Object.keys(trkOpts)) { try { const v = await store.getSetting("trk-" + k); if (v === "0" || v === "1") trkOpts[k] = v === "1"; } catch {} }
     renderTrk();
