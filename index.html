@@ -108,6 +108,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .sale .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .tag{font:600 11px var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .tag.ksef{background:var(--info-bg);color:var(--info);border-color:var(--info-bg)}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;text-transform:none;letter-spacing:0;font-weight:400}
+.qchips .tg{border-style:dashed;border-color:var(--accent);color:var(--fg);background:transparent;font-size:13px;padding:7px 11px;text-align:left}
+.qchips .tg b{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
+.qchips .tg[aria-pressed="true"]::before{content:none}
 .tag.bank{background:var(--warn-bg);color:var(--signal);border-color:var(--warn-bg)}
 .tag.prv{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bg)}
 .sale .note{grid-column:1/-1;font-style:italic;font-size:13px;opacity:.85;overflow-wrap:anywhere}
@@ -424,6 +428,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <button class="btn" id="sl-print" type="button">Drukuj zestawienie – całość</button>
       <button class="btn" id="sl-print2" type="button">Drukuj zestawienie bez faktur KSeF</button>
       <button class="btn" id="sl-csv" type="button">Eksport do Excela</button>
+      <button class="btn" id="sl-quick-edit" type="button">Szybka lista</button>
     </div>
     <p class="hint">Naprawy trafiają tu same, gdy mają dokument <b>Faktura KSeF</b> albo <b>Klient prywatny</b> i klikniesz status <b>Wysłane</b> (stawka 8,5%). Sprzedaż towaru dopisujesz przyciskiem „Dodaj sprzedaż” (domyślnie 3%). Numeracja jest wspólna i od 1 w każdym miesiącu.</p>
     <span class="msg" id="sl-msg"></span>
@@ -471,7 +476,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <span class="msg" id="lic-msg"></span>
   </section>
   <section class="panel">
-    <h2>Asortyment do wyboru</h2>
+    <h2 id="as-head">Szybka lista sprzedaży (towary i usługi)</h2>
     <p class="hint">Najczęściej sprzedawane rzeczy. Przy „+ Dodaj sprzedaż” wybierzesz je z listy, a nazwa, cena i stawka wpiszą się same. Przy wpisywaniu nazwy program podpowiada też to, co sprzedawałeś wcześniej.</p>
     <div class="plist" id="as-list"></div>
     <form class="cadd" id="as-form" autocomplete="off">
@@ -716,7 +721,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="grid">
       <label>Data sprzedaży<input id="sl-data" type="date" required></label>
       <label>Stawka ryczałtu<select id="sl-stawka"></select></label>
-      <label class="full sl-man" id="sl-pick-box" hidden>Wybierz z listy asortymentu<select id="sl-pick"></select></label>
+      <div class="full sl-man" id="sl-pick-box" style="display:grid;gap:6px"><span class="eyebrow">Szybka lista – stuknij, żeby wpisać</span><div class="qchips" id="sl-pick"></div><button type="button" class="linkbtn" style="justify-self:start" id="sl-pick-edit">Edytuj szybką listę</button></div>
       <label class="full" id="sl-opis-box">Asortyment / usługa<input id="sl-opis" list="sl-opis-list" placeholder="np. uchwyt do TomTom GO, ładowarka samochodowa"><datalist id="sl-opis-list"></datalist>
         <span class="chips" id="sl-opis-quick" hidden><button class="chip" type="button" data-q="svc">Usługa serwisowa</button><button class="chip" type="button" data-q="dev">Nazwa urządzenia</button></span></label>
       <label class="money sl-man">Kwota zapłaty<input id="sl-kwota" inputmode="decimal" placeholder="0,00"><span>zł</span></label>
@@ -725,6 +730,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
       <label class="full sl-man">Imię i nazwisko klienta<input id="sl-klient"></label>
       <label class="sl-man">Telefon<input id="sl-tel" type="tel" inputmode="tel"></label>
       <label class="sl-man">E-mail<input id="sl-email" type="email" inputmode="email"></label>
+      <label class="full">Adres klienta<input id="sl-adres" autocomplete="off" placeholder="ulica i numer, kod pocztowy, miejscowość"></label>
       <label class="full">Notatka<textarea id="sl-note" placeholder="np. zapłacone przelewem, dosłany kabel"></textarea></label>
     </div>
     <div class="actions">
@@ -2499,15 +2505,15 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const list = records.filter(r => r.sprzedaz && !r.sprzedaz.usunieta && SALE_DOCS.includes(r.dokument)).map(r => ({
       id: "n:" + r.kod, zrodlo: "naprawa", kod: r.kod, data: r.sprzedaz.data, at: r.sprzedaz.at || "", klient: r.klient || "", telefon: r.telefon || "", email: r.email || "",
       opis: r.sprzedaz.opis || SVC_NAME, kwota: noKw(r) ? null : Number(r.kwota),
-      stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || "", platnosc: r.platnosc || ""
+      stawka: r.sprzedaz.stawka != null ? Number(r.sprzedaz.stawka) : RATE_REPAIR, dokument: r.dokument, notatka: r.sprzedaz.notatka || "", platnosc: r.platnosc || "", adres: r.sprzedaz.adres != null ? r.sprzedaz.adres : (r.zwrot && !r.zwrot.paczkomat ? zwrotCopy(r.zwrot) : "")
     })).concat(manualSales.map(m => ({ id: "r:" + m.id, zrodlo: "reczna", kod: "", data: m.data, at: m.at || "", klient: m.klient || "", telefon: m.telefon || "", email: m.email || "",
-      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "", lic: m.zrodlo === "licencja" })));
+      opis: m.opis || "", kwota: m.kwota == null || m.kwota === "" ? null : Number(m.kwota), stawka: m.stawka != null ? Number(m.stawka) : RATE_GOODS, dokument: m.dokument || "prywatny", notatka: m.notatka || "", platnosc: m.platnosc || "", adres: m.adres || "", lic: m.zrodlo === "licencja" })));
     list.sort((a, b) => (a.data || "").localeCompare(b.data || "") || (a.at || "").localeCompare(b.at || ""));
     const cnt = {};
     list.forEach(e => { const k = (e.data || "").slice(0, 7); cnt[k] = (cnt[k] || 0) + 1; const [y, m] = k.split("-"); e.lp = cnt[k]; e.nr = `PL/${cnt[k]}/NV/${m}/${y}`; });
     return list;
   }
-  const saleOut = e => ({ nr: e.nr, lp: e.lp, data: e.data, klient: e.klient, telefon: e.telefon, email: e.email, opis: e.opis, dokument: DOCS[e.dokument] || e.dokument, stawka: e.stawka, kwota: e.kwota, notatka: e.notatka, zrodlo: e.zrodlo, platnosc: payTxt(e.platnosc) });
+  const saleOut = e => ({ nr: e.nr, lp: e.lp, data: e.data, klient: e.klient, telefon: e.telefon, email: e.email, adres: e.adres, opis: e.opis, dokument: DOCS[e.dokument] || e.dokument, stawka: e.stawka, kwota: e.kwota, notatka: e.notatka, zrodlo: e.zrodlo, platnosc: payTxt(e.platnosc) });
   const monthKey = () => `${slY}-${String(slM + 1).padStart(2, "0")}`;
   const monthEntries = () => saleEntries().filter(e => (e.data || "").startsWith(monthKey()));
   function rateSummary(list){
@@ -2525,7 +2531,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       <button class="sale" type="button" data-sid="${esc(e.id)}">
         <span class="nr">${esc(e.nr)}</span><span class="amt${e.kwota == null ? " tbd" : ""}">${e.kwota == null ? "brak kwoty" : zl(e.kwota)}</span>
         <span class="who">${esc(e.klient || "—")}</span>
-        <span class="meta">${fmtDate(e.data)}${e.telefon ? " · " + esc(e.telefon) : ""}${e.email ? " · " + esc(e.email) : ""}<br>${esc(e.opis || "—")}</span>
+        <span class="meta">${fmtDate(e.data)}${e.telefon ? " · " + esc(e.telefon) : ""}${e.email ? " · " + esc(e.email) : ""}${e.adres ? "<br>" + esc(e.adres) : ""}<br>${esc(e.opis || "—")}</span>
         <span class="tags"><span class="tag ${e.dokument === "ksef" ? "ksef" : "prv"}">${esc(DOCS[e.dokument] || "")}</span><span class="tag">ryczałt ${rateTxt(e.stawka)}</span>${e.platnosc ? `<span class="tag${e.platnosc === "przelew" ? " bank" : ""}">${esc(payTxt(e.platnosc))}</span>` : ""}${e.zrodlo === "naprawa" ? `<span class="tag">naprawa</span>` : e.lic ? `<span class="tag">licencja online</span>` : `<span class="tag">sprzedaż</span>`}</span>
         ${e.notatka ? `<span class="note">Notatka: ${esc(e.notatka)}</span>` : ""}
       </button>`).join("") : `<div class="empty"><strong>Brak wpisów w tym miesiącu</strong><span>Naprawa z dokumentem „Faktura KSeF” lub „Klient prywatny” pojawi się tu po kliknięciu statusu „Wysłane”. Sprzedaż towaru dodasz przyciskiem „+ Dodaj sprzedaż”.</span></div>`;
@@ -2559,6 +2565,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     $("sl-dok").value = en && man ? en.dokument : "prywatny";
     $("sl-klient").value = en && man ? en.klient : ""; $("sl-tel").value = en && man ? en.telefon : ""; $("sl-email").value = en && man ? en.email : "";
     $("sl-note").value = en ? en.notatka : "";
+    $("sl-adres").value = en ? (en.adres || "") : "";
     $("sl-plat-cash").hidden = $("sl-plat-none").hidden = man;
     $("sl-plat-cash").disabled = $("sl-plat-none").disabled = man;
     $("sl-plat").value = man ? (en && ["przelew", "blik", "karta", "paypal"].includes(en.platnosc) ? en.platnosc : "przelew") : (en.platnosc || "");
@@ -2585,12 +2592,12 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (saleEdit && saleEdit.zrodlo === "naprawa") {
       const r = records.find(x => x.kod === saleEdit.kod); if (!r) return;
       const op = $("sl-opis").value.trim();
-      await store.put({ ...r, platnosc: $("sl-plat").value, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note, opis: op && op !== SVC_NAME ? op : "" } });
+      await store.put({ ...r, platnosc: $("sl-plat").value, sprzedaz: { ...r.sprzedaz, data, stawka, notatka: note, opis: op && op !== SVC_NAME ? op : "", adres: $("sl-adres").value.trim() } });
     } else {
       const kw = parseKwota($("sl-kwota").value), opis = $("sl-opis").value.trim();
       if (!opis) { m.textContent = "Wpisz, co zostało sprzedane."; $("sl-opis").focus(); return; }
       if (isNaN(kw) || kw <= 0) { m.textContent = "Wpisz kwotę, np. 40 albo 39,99."; $("sl-kwota").focus(); return; }
-      const rec = { data, stawka, notatka: note, opis, kwota: kw, platnosc: $("sl-plat").value, dokument: $("sl-dok").value, klient: $("sl-klient").value.trim(), telefon: $("sl-tel").value.trim(), email: $("sl-email").value.trim() };
+      const rec = { data, stawka, notatka: note, opis, kwota: kw, platnosc: $("sl-plat").value, adres: $("sl-adres").value.trim(), dokument: $("sl-dok").value, klient: $("sl-klient").value.trim(), telefon: $("sl-tel").value.trim(), email: $("sl-email").value.trim() };
       if (saleEdit) { const i = manualSales.findIndex(x => "r:" + x.id === saleEdit.id); if (i >= 0) manualSales[i] = { ...manualSales[i], ...rec }; }
       else manualSales.push({ id: uid(), at: new Date().toISOString(), ...rec });
       await saveManual();
@@ -2617,8 +2624,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     if (!list.length) { $("sl-msg").textContent = noKsef ? "Brak wpisów bez faktur KSeF w tym miesiącu." : "Brak wpisów w tym miesiącu."; return; }
     $("print-area").innerHTML = `<h1>Ewidencja sprzedaży – ${MONTHS[slM]} ${slY}${noKsef ? " (bez faktur KSeF)" : " (całość)"}</h1>
       <p class="sub">SleschGPS Beniamin Dziura · ul. Włosiankarska 15/37, 23-400 Biłgoraj · VAT: zwolniony · wydruk ${fmtDate(todayISO())}</p>
-      <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Asortyment / usługa</th><th>Dokument</th><th>Płatność</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
-      <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td>${esc(payTxt(e.platnosc))}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
+      <table><thead><tr><th>Lp.</th><th>Nr ewidencyjny</th><th>Data</th><th>Klient</th><th>Telefon</th><th>E-mail</th><th>Adres</th><th>Asortyment / usługa</th><th>Dokument</th><th>Płatność</th><th>Stawka</th><th>Kwota</th><th>Notatka</th></tr></thead>
+      <tbody>${list.map(e => `<tr><td class="n">${e.lp}</td><td>${esc(e.nr)}</td><td>${fmtDate(e.data)}</td><td>${esc(e.klient)}</td><td>${esc(e.telefon)}</td><td>${esc(e.email)}</td><td>${esc(e.adres)}</td><td>${esc(e.opis)}</td><td>${esc(DOCS[e.dokument] || "")}</td><td>${esc(payTxt(e.platnosc))}</td><td class="n">${rateTxt(e.stawka)}</td><td class="n">${e.kwota == null ? "—" : zl(e.kwota)}</td><td>${esc(e.notatka)}</td></tr>`).join("")}</tbody></table>
       <table class="sum"><thead><tr><th>Stawka ryczałtu</th><th>Przychód</th><th>Ryczałt (orientacyjnie)</th></tr></thead><tbody>${sum.rows.map(r => `<tr><td>${rateTxt(r.stawka)}</td><td class="n">${zl(r.przychod)}</td><td class="n">${zl(r.podatek)}</td></tr>`).join("")}<tr><td><b>Razem</b></td><td class="n"><b>${zl(sum.przychod)}</b></td><td class="n"><b>${zl(sum.podatek)}</b></td></tr></tbody></table>`;
     window.print();
   }
@@ -2627,8 +2634,8 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   $("sl-csv").onclick = async () => {
     const list = monthEntries();
     if (!list.length) { $("sl-msg").textContent = "Brak wpisów w tym miesiącu."; return; }
-    const head = ["Lp.", "Nr ewidencyjny", "Data", "Klient", "Telefon", "E-mail", "Asortyment / usługa", "Dokument", "Płatność", "Stawka ryczałtu (%)", "Kwota (zł)", "Notatka"];
-    const rows = list.map(e => [e.lp, e.nr, fmtDate(e.data), e.klient, e.telefon, e.email, e.opis, DOCS[e.dokument] || "", payTxt(e.platnosc), String(e.stawka).replace(".", ","), e.kwota == null ? "" : String(e.kwota).replace(".", ","), e.notatka]);
+    const head = ["Lp.", "Nr ewidencyjny", "Data", "Klient", "Telefon", "E-mail", "Adres", "Asortyment / usługa", "Dokument", "Płatność", "Stawka ryczałtu (%)", "Kwota (zł)", "Notatka"];
+    const rows = list.map(e => [e.lp, e.nr, fmtDate(e.data), e.klient, e.telefon, e.email, e.adres, e.opis, DOCS[e.dokument] || "", payTxt(e.platnosc), String(e.stawka).replace(".", ","), e.kwota == null ? "" : String(e.kwota).replace(".", ","), e.notatka]);
     const blob = new Blob(["\uFEFF" + [head].concat(rows).map(r => r.map(csvCell).join(";")).join("\r\n")], { type: "text/csv" });
     try { await store.saveFile(`SleschGPS-sprzedaz-${monthKey()}.csv`, blob); $("sl-msg").textContent = "Zapisano plik do Excela."; } catch { $("sl-msg").textContent = "Nie udało się zapisać pliku."; }
   };
@@ -2651,14 +2658,18 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   });
   $("as-list").addEventListener("click", async e => { const b = e.target.closest("[data-aid]"); if (!b) return; asort = asort.filter(a => a.id !== b.dataset.aid); await saveAsort(); renderAsort(); });
   function fillPick(){
-    $("sl-pick-box").hidden = !asort.length || !$("sl-opis-quick").hidden;
-    $("sl-pick").innerHTML = `<option value="">— rozwiń i wybierz —</option>` + asort.map(a => `<option value="${esc(a.id)}">${esc(a.nazwa)}${a.cena != null ? " — " + zl(a.cena) : ""}</option>`).join("");
+    $("sl-pick-box").hidden = !$("sl-opis-quick").hidden;
+    $("sl-pick-edit").textContent = asort.length ? "Edytuj szybką listę" : "Szybka lista jest pusta – dodaj najczęściej sprzedawane towary";
+    $("sl-pick").innerHTML = asort.map(a => `<button type="button" class="tg" data-aq="${esc(a.id)}">${esc(a.nazwa)}${a.cena != null ? ` <b>${zl(a.cena)}</b>` : ""}</button>`).join("");
     const seen = new Set(), names = [];
     asort.map(a => a.nazwa).concat(manualSales.slice().reverse().map(m => m.opis)).forEach(n => { const k = String(n || "").trim(); if (k && !seen.has(k.toLowerCase())) { seen.add(k.toLowerCase()); names.push(k); } });
     $("sl-opis-list").innerHTML = names.slice(0, 40).map(n => `<option value="${esc(n)}"></option>`).join("");
   }
   const applyAsort = a => { if (!a) return; $("sl-opis").value = a.nazwa; if (a.cena != null) $("sl-kwota").value = String(a.cena).replace(".", ","); $("sl-stawka").value = String(a.stawka); };
-  $("sl-pick").addEventListener("change", () => { applyAsort(asort.find(a => a.id === $("sl-pick").value)); $("sl-pick").value = ""; });
+  $("sl-pick").addEventListener("click", e => { const b = e.target.closest("[data-aq]"); if (!b) return; applyAsort(asort.find(a => a.id === b.dataset.aq)); $("sl-kwota").focus(); });
+  const openQuickList = () => { closeSale(); show("set"); setTimeout(() => { $("as-head").scrollIntoView({ block: "start", behavior: "smooth" }); $("as-name").focus({ preventScroll: true }); }, 50); };
+  $("sl-pick-edit").onclick = openQuickList;
+  $("sl-quick-edit").onclick = openQuickList;
   // typed name matches the list or an earlier sale -> fill price and rate (only if empty)
   $("sl-opis").addEventListener("change", () => {
     const v = $("sl-opis").value.trim().toLowerCase(); if (!v) return;
