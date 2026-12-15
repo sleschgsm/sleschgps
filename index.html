@@ -463,6 +463,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <div class="grid">
       <label class="full">Adres<input id="lic-url" type="url" inputmode="url" autocomplete="off"></label>
       <label class="full">Klucz dostępu<input id="lic-key" type="password" autocomplete="off" placeholder="klucz REJESTR_KEY z serwera licencji"></label>
+      <label>Pobieraj zakupy od dnia<input id="lic-od" type="date"></label>
     </div>
     <div class="optrow"><span class="t"><b>Pobieraj zakupy licencji</b><span>Sprawdza nowe zakupy przy otwarciu programu i co 10 minut.</span></span><button class="sw" type="button" role="switch" id="lic-on" aria-label="Pobieraj zakupy licencji"></button></div>
     <div class="optrow"><span class="t"><b>Dopisuj też zakupy testowe (sandbox)</b><span>Tylko do sprawdzenia działania. W normalnej pracy wyłączone.</span></span><button class="sw" type="button" role="switch" id="lic-sb" aria-label="Zakupy testowe"></button></div>
@@ -2685,7 +2686,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     return { kurs: Number(x.mid), tabela: x.no, dataKursu: x.effectiveDate };
   }
   function renderLic(msg){
-    $("lic-url").value = lic.url || LIC_DEFAULT_URL; $("lic-key").value = lic.key || "";
+    $("lic-url").value = lic.url || LIC_DEFAULT_URL; $("lic-key").value = lic.key || ""; $("lic-od").value = lic.od || "";
     $("lic-on").setAttribute("aria-checked", String(!!lic.on)); $("lic-sb").setAttribute("aria-checked", String(!!lic.sandbox));
     const ok = lic.on && lic.key;
     $("lic-status").className = "status " + (ok ? (lic.err ? "err" : "on") : "warn");
@@ -2694,7 +2695,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   }
   async function syncLic(manual){
     if (licBusy || !store || !lic.on || !lic.key) return; licBusy = true;
-    let added = 0, waiting = 0;
+    let added = 0, waiting = 0, total = 0, skSb = 0, skRef = 0, skDone = 0, skBad = 0;
     try {
       const u = new URL(lic.url || LIC_DEFAULT_URL); u.searchParams.set("k", lic.key); if (lic.od) u.searchParams.set("od", lic.od);
       const r = await fetch(u.toString(), { headers: { Accept: "application/json" } });
@@ -2703,12 +2704,13 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       lic.err = "";
       const done = new Set(lic.done || []);
       for (const z of (j.zamowienia || [])) {
-        const id = String(z.id || ""); if (!id || done.has(id)) continue;
-        if (z.zwrot) continue;
-        if (z.sandbox && !lic.sandbox) continue;
+        total++;
+        const id = String(z.id || ""); if (!id) { skBad++; continue; } if (done.has(id)) { skDone++; continue; }
+        if (z.zwrot) { skRef++; continue; }
+        if (z.sandbox && !lic.sandbox) { skSb++; continue; }
         const day = warsawDay(z.data || z.at || new Date().toISOString());
         const cur = String(z.waluta || "PLN").toUpperCase(), amt = Number(String(z.kwota).replace(",", "."));
-        if (!isFinite(amt) || amt <= 0) continue;
+        if (!isFinite(amt) || amt <= 0) { skBad++; continue; }
         let pln = amt, note = "";
         if (cur !== "PLN") {
           let fx = z.kursNBP ? { kurs: Number(z.kursNBP), tabela: z.tabelaNBP || "", dataKursu: z.dataKursu || "" } : null;
@@ -2726,14 +2728,15 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
       if (added) await saveManual();
       await licSave();
       if (view === "sales") renderSales();
-      renderLic(manual ? (added ? `Dopisano ${added} ${added === 1 ? "zakup licencji" : "zakupy licencji"} do rejestru sprzedaży.` : "Brak nowych zakupów.") + (waiting ? ` ${waiting} czeka na kurs NBP — spróbuję ponownie.` : "") : undefined);
+      const why = [skSb ? `${skSb} testowych (sandbox) – włącz „Dopisuj też zakupy testowe”` : "", skRef ? `${skRef} zwróconych` : "", skDone ? `${skDone} już zapisanych wcześniej` : "", skBad ? `${skBad} bez numeru lub kwoty` : ""].filter(Boolean).join(", ");
+      renderLic(manual ? `Serwer zwrócił ${total} ${total === 1 ? "zamówienie" : few(total) ? "zamówienia" : "zamówień"}${lic.od ? " od " + fmtDate(lic.od) : ""}. Dopisano ${added}.` + (why ? ` Pominięto: ${why}.` : "") + (waiting ? ` ${waiting} czeka na kurs NBP — spróbuję ponownie.` : "") + (!total && lic.od ? " Jeśli testy były wcześniej, ustaw wcześniejszą datę w polu „Pobieraj zakupy od dnia”." : "") : undefined);
     } catch { lic.err = "Nie udało się połączyć z serwerem licencji. Spróbuję później."; renderLic(manual ? "" : undefined); }
     finally { licBusy = false; }
   }
   $("lic-on").onclick = () => { lic.on = !lic.on; if (lic.on && !lic.od) lic.od = addDays(todayISO(), -1); licSave(); renderLic(""); if (lic.on) syncLic(true); };
   $("lic-sb").onclick = () => { lic.sandbox = !lic.sandbox; licSave(); renderLic(""); };
   $("lic-save").onclick = async () => {
-    lic.url = $("lic-url").value.trim() || LIC_DEFAULT_URL; lic.key = $("lic-key").value.trim();
+    lic.url = $("lic-url").value.trim() || LIC_DEFAULT_URL; lic.key = $("lic-key").value.trim(); lic.od = $("lic-od").value || lic.od || "";
     if (!lic.key) { renderLic("Wpisz klucz dostępu."); return; }
     if (!lic.on) { lic.on = true; if (!lic.od) lic.od = addDays(todayISO(), -1); }
     await licSave(); renderLic("Sprawdzam…"); await syncLic(true);
