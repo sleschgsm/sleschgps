@@ -61,6 +61,12 @@ h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.0
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:16px}
 .panel h2{font-family:var(--f-display);font-weight:600;font-size:20px;margin:0;text-wrap:balance}
+#settings>.panel>h2{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;user-select:none;-webkit-tap-highlight-color:transparent}
+#settings>.panel>h2::after{content:"";flex:0 0 auto;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+#settings>.panel.shut>h2::after{transform:rotate(-45deg)}
+#settings>.panel.shut{gap:0}
+#settings>.panel.shut>:not(h2){display:none!important}
+#settings-fold{display:flex;justify-content:flex-end}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .full{grid-column:1/-1}
 @media (max-width:560px){.grid{grid-template-columns:1fr}}
@@ -452,6 +458,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
     <span class="msg" id="o-msg"></span>
   </section>
   <div class="stack" id="settings" hidden>
+  <div id="settings-fold"><button class="btn small" id="fold-all" type="button">Rozwiń wszystkie</button></div>
   <section class="panel">
     <h2>Wiadomości do klienta</h2>
     <p class="hint">Te teksty wyślesz przyciskami SMS lub WhatsApp na karcie naprawy. Słowa w nawiasach klamrowych program sam zamieni na dane klienta. Stuknij, żeby wstawić:</p>
@@ -2702,7 +2709,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
   }
   const applyAsort = a => { if (!a) return; $("sl-opis").value = a.nazwa; if (a.cena != null) $("sl-kwota").value = String(a.cena).replace(".", ","); $("sl-stawka").value = String(a.stawka); };
   $("sl-pick").addEventListener("click", e => { const b = e.target.closest("[data-aq]"); if (!b) return; applyAsort(asort.find(a => a.id === b.dataset.aq)); $("sl-kwota").focus(); });
-  const openQuickList = () => { closeSale(); show("set"); setTimeout(() => { $("as-head").scrollIntoView({ block: "start", behavior: "smooth" }); $("as-name").focus({ preventScroll: true }); }, 50); };
+  const openQuickList = () => { closeSale(); show("set"); { const pn = $("as-head").closest(".panel"); if (pn && pn.classList.contains("shut")) pn.querySelector("h2").click(); } setTimeout(() => { $("as-head").scrollIntoView({ block: "start", behavior: "smooth" }); $("as-name").focus({ preventScroll: true }); }, 50); };
   $("sl-pick-edit").onclick = openQuickList;
   $("sl-quick-edit").onclick = openQuickList;
   // typed name matches the list or an earlier sale -> fill price and rate (only if empty)
@@ -4185,6 +4192,29 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     setInterval(() => { if (!document.hidden) checkParcels(); }, 10 * 60000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) checkParcels(); });
   })();
+})();
+
+// collapsible settings sections (open state remembered on this device)
+(function(){
+  const box = document.getElementById("settings"), KEY = "sleschgps-ust-otwarte";
+  const panels = () => [...box.querySelectorAll(":scope > .panel")];
+  const name = p => (p.querySelector(":scope > h2") || {}).textContent || "";
+  let open = []; try { open = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch {}
+  const save = () => { open = panels().filter(p => !p.classList.contains("shut")).map(name); try { localStorage.setItem(KEY, JSON.stringify(open)); } catch {} };
+  const btn = document.getElementById("fold-all");
+  const sync = () => {
+    panels().forEach(p => { const h = p.querySelector(":scope > h2"); if (!h) return; if (h.getAttribute("role") !== "button") { h.setAttribute("role", "button"); h.tabIndex = 0; } h.setAttribute("aria-expanded", String(!p.classList.contains("shut"))); });
+    const t = panels().some(p => p.classList.contains("shut")) ? "Rozwiń wszystkie" : "Zwiń wszystkie";
+    if (btn.textContent !== t) btn.textContent = t;
+  };
+  const toggle = (p, on) => { p.classList.toggle("shut", on === undefined ? !p.classList.contains("shut") : !on); save(); sync(); };
+  panels().forEach(p => p.classList.toggle("shut", !open.includes(name(p))));
+  sync();
+  box.addEventListener("click", e => { const h = e.target.closest("h2"); if (h && h.parentElement.parentElement === box) toggle(h.parentElement); });
+  box.addEventListener("keydown", e => { const h = e.target.closest("h2"); if (h && h.parentElement.parentElement === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(h.parentElement); } });
+  btn.onclick = () => { const any = panels().some(p => p.classList.contains("shut")); panels().forEach(p => p.classList.toggle("shut", !any)); save(); sync(); };
+  new MutationObserver(sync).observe(box, { childList: true, subtree: true, characterData: true });
+  window.openSettingsSection = t => { const p = panels().find(x => name(x).includes(t)); if (p) { toggle(p, true); p.scrollIntoView({ block: "start", behavior: "smooth" }); } };
 })();
 </script>
 
