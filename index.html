@@ -696,7 +696,7 @@ dd.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 <div class="sheet" id="sheet" hidden>
   <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="c-code">
     <div class="card-top">
-      <div><div class="eyebrow">Zlecenie serwisowe</div><div class="code" id="c-code"></div></div>
+      <div><div class="eyebrow">Zlecenie serwisowe</div><div class="code" id="c-code"></div><div class="eyebrow" id="c-zgl" hidden style="margin-top:4px;text-transform:none;letter-spacing:.02em">Zgłoszenie ze strony: <b class="mono" id="c-zgl-nr" style="font-size:15px"></b></div></div>
       <button class="x" id="c-close" aria-label="Zamknij">×</button>
     </div>
     <div class="newbox" id="c-ship" hidden>
@@ -3566,6 +3566,7 @@ const MODE = "local"; // "claude" = baza na koncie Claude, "local" = dane w tej 
     const scroll = same ? $("card").scrollTop : 0;
     current = r;
     $("c-code").textContent = r.kod;
+    $("c-zgl").hidden = !r.zgloszenie; $("c-zgl-nr").textContent = r.zgloszenie || "";
     const st = stOf(r);
     $("c-st").innerHTML = STATUSES.map(([k, l]) => `<button type="button" class="tg" data-st="${k}" aria-pressed="${st === k}">${l}</button>`).join("");
     const end = warrantyEnd(r);
